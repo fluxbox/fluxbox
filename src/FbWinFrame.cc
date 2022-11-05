@@ -180,8 +180,8 @@ bool FbWinFrame::setTabMode(TabMode tabmode) {
         alignTabs();
 
         // TODO: tab position
-        if (m_use_tabs && m_visible)
-            tabs.show();
+        if (m_use_tabs)
+            maybeShowTabContainer();
         else {
             ret = false;
             tabs.hide();
@@ -210,7 +210,7 @@ bool FbWinFrame::setTabMode(TabMode tabmode) {
 
         tabs.clear();
         tabs.raise();
-        tabs.show();
+        maybeShowTabContainer();
 
         if (!m_use_tabs)
             ret = false;
@@ -239,7 +239,7 @@ void FbWinFrame::show() {
     }
 
     if (m_tabmode == EXTERNAL && m_use_tabs)
-        m_tab_container.show();
+        maybeShowTabContainer();
 
     m_window.showSubwindows();
     m_window.show();
@@ -383,10 +383,10 @@ void FbWinFrame::alignTabs() {
     if (tabs.orientation() != orig_orient ||
         tabs.maxWidthPerClient() != orig_tabwidth) {
         renderTabContainer();
-        if (m_visible && m_use_tabs) {
+        if (m_use_tabs) {
             applyTabContainer();
             tabs.clear();
-            tabs.show();
+            maybeShowTabContainer();
         }
     }
 
@@ -597,11 +597,13 @@ void FbWinFrame::createTab(FbTk::Button &button) {
     FbTk::EventManager::instance()->add(button, button.window());
 
     m_tab_container.insertItem(&button);
+    maybeShowTabContainer();
 }
 
 void FbWinFrame::removeTab(IconButton *btn) {
     if (m_tab_container.removeItem(btn))
         delete btn;
+    maybeShowTabContainer();
 }
 
 
@@ -696,9 +698,15 @@ bool FbWinFrame::showTabs() {
     }
 
     m_use_tabs = true;
-    if (m_visible)
-        m_tab_container.show();
+    maybeShowTabContainer();
     return true;
+}
+
+void FbWinFrame::maybeShowTabContainer() {
+    if (m_visible && (!(m_screen.getTabHideSingle())
+                      || m_tab_container.size() > 1)) {
+        m_tab_container.show();
+    } else m_tab_container.hide();
 }
 
 bool FbWinFrame::hideTitlebar() {
@@ -1332,12 +1340,14 @@ void FbWinFrame::applyDecorations(bool do_move) {
 
     bool client_move = setBorderWidth(false);
 
-    // tab deocration only affects if we're external
+    // tab decoration only affects if we're external
     // must do before the setTabMode in case it goes
     // to external and is meant to be hidden
-    if (m_state.useTabs())
+    if (m_state.useTabs()) {
+        // Need to force redisplay in case the tab parameters have changed
+        m_use_tabs = false;
         client_move |= showTabs();
-    else
+    } else
         client_move |= hideTabs();
 
     // we rely on frame not doing anything if it is already shown/hidden
