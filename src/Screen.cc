@@ -1297,7 +1297,8 @@ FluxboxWindow *BScreen::createWindow(WinClient &client) {
     return win;
 }
 
-Strut *BScreen::requestStrut(int head, int left, int right, int top, int bottom) {
+Strut *BScreen::requestStrut(int head, int left, int right, int top, int bottom,
+                             Strut *next) {
     // no such head: like getHeadX() and friends, use the whole screen
     head = validHead(head);
 
@@ -1309,7 +1310,6 @@ Strut *BScreen::requestStrut(int head, int left, int right, int top, int bottom)
         end = numHeads();
     }
 
-    Strut* next = 0;
     for (int i = begin; i != end; i++) {
         next = m_head_areas[i]->requestStrut(i+1, left, right, top, bottom, next);
     }
