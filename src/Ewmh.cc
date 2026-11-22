@@ -1727,15 +1727,23 @@ void Ewmh::updateStrut(WinClient &winclient) {
     int fmt = 0;
     unsigned long nitems = 0, bytes_after = 0;
     long *data = 0;
+
+    // a property of the wrong length or format is invalid input: ignore it.
+    // Only with format 32 the items are longs
     if (winclient.property(m_net->wm_strut, 0, EWMH_NUM_SIDES, False, XA_CARDINAL,
                                  &ret_type, &fmt, &nitems, &bytes_after,
                                  (unsigned char **) &data) && data) {
 
-        int head = winclient.screen().getHead(winclient);
-        winclient.setStrut(winclient.screen().requestStrut(head,
-                           data[EWMH_LEFT], data[EWMH_RIGHT],
-                           data[EWMH_TOP], data[EWMH_BOTTOM]));
-        winclient.screen().updateAvailableWorkspaceArea();
+        if (fmt == 32 && nitems == EWMH_NUM_SIDES && bytes_after == 0) {
+            int head = winclient.screen().getHead(winclient);
+            winclient.setStrut(winclient.screen().requestStrut(head,
+                               data[EWMH_LEFT], data[EWMH_RIGHT],
+                               data[EWMH_TOP], data[EWMH_BOTTOM]));
+            winclient.screen().updateAvailableWorkspaceArea();
+        } else {
+            winclient.clearStrut();
+        }
+        XFree(data);
     } else {
         winclient.clearStrut();
     }
