@@ -1330,6 +1330,55 @@ void BScreen::clearStrut(Strut *str) {
     // str is invalid now
 }
 
+void BScreen::setStrutProperty(FbTk::FbWindow &win, int head,
+                               int left, int right, int top, int bottom) const {
+    static const Atom strut_partial =
+        XInternAtom(win.display(), "_NET_WM_STRUT_PARTIAL", False);
+
+    // root window coordinates; the band covers the head's whole edge,
+    // as fluxbox reserves it
+    const FbTk::Geometry::Rect r = getHeadRect(head);
+    const long x = r.x, y = r.y, w = r.width, h = r.height;
+    long sp[] = {   // _NET_WM_STRUT_PARTIAL, in its order
+        0, 0, 0, 0,     // left, right, top, bottom
+        y, y + h - 1,   // left_start_y, left_end_y
+        y, y + h - 1,   // right_start_y, right_end_y
+        x, x + w - 1,   // top_start_x, top_end_x
+        x, x + w - 1    // bottom_start_x, bottom_end_x
+    };
+
+    typedef Heads::Side Side;
+    const struct {
+        Side side;
+        int depth;
+    } reserved[] = {
+        { Side::LEFT, left }, { Side::RIGHT, right },
+        { Side::TOP, top }, { Side::BOTTOM, bottom }
+    };
+    bool any = false;
+    for (const auto &it : reserved) {
+        const Heads::StrutBand band = m_heads.strutBand(head, it.side, it.depth);
+        const FbTk::Geometry::Rect &b = band.rect;
+        if (!FbTk::Geometry::hasArea(b)) {
+            continue;
+        }
+        any = true;
+        // Side counts in the order of the property
+        const int i = static_cast<int>(band.from);
+        const bool upright = band.from == Side::LEFT || band.from == Side::RIGHT;
+        sp[i] = upright ? b.width : b.height;
+        sp[4 + 2*i] = upright ? b.y : b.x;
+        sp[5 + 2*i] = upright ? b.y + b.height - 1 : b.x + b.width - 1;
+    }
+
+    if (!any) {
+        win.deleteProperty(strut_partial);
+        return;
+    }
+    win.changeProperty(strut_partial, XA_CARDINAL, 32, PropModeReplace,
+                       reinterpret_cast<unsigned char *>(sp), sizeof(sp) / sizeof(sp[0]));
+}
+
 void BScreen::updateAvailableWorkspaceArea() {
     size_t n = numHeads();
     bool updated = false;

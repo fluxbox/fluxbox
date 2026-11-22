@@ -32,6 +32,7 @@ using FbTk::Geometry::center;
 using FbTk::Geometry::equalRectangles;
 using FbTk::Geometry::hasArea;
 using FbTk::Geometry::insideRectangle;
+using FbTk::Geometry::intersection;
 using FbTk::Geometry::overlapRectangles;
 using FbTk::Geometry::squareDistance;
 
@@ -180,6 +181,74 @@ FbTk::Geometry::Rect Heads::rect(int head) const {
     }
     const FbTk::Geometry::Rect root = { 0, 0, m_root_width, m_root_height };
     return root;
+}
+
+Heads::StrutBand Heads::strutBand(int head, Side side, int depth) const {
+    // the strip along that side of the head
+    Rect s = rect(head);
+    const bool upright = side == Side::LEFT || side == Side::RIGHT;
+    if (side == Side::RIGHT) {
+        s.x += s.width - depth;
+    } else if (side == Side::BOTTOM) {
+        s.y += s.height - depth;
+    }
+    (upright ? s.width : s.height) = depth;
+
+    StrutBand best = { side, Rect{ 0, 0, 0, 0 } };
+    if (!hasArea(s)) {
+        return best;
+    }
+
+    const int right = s.x + s.width;
+    const int bottom = s.y + s.height;
+    int best_depth = 0;
+
+    // its own side, then its two ends
+    const Side from[] = { side, upright ? Side::TOP : Side::LEFT,
+                          upright ? Side::BOTTOM : Side::RIGHT };
+    for (Side f : from) {
+        // the way from the edge of the screen to the strip, and both
+        Rect way = s, band = s;
+        int band_depth = 0;
+        switch (f) {
+        case Side::LEFT:
+            way.x = band.x = 0;
+            way.width = s.x;
+            band_depth = band.width = right;
+            break;
+        case Side::RIGHT:
+            way.x = right;
+            way.width = m_root_width - right;
+            band_depth = band.width = m_root_width - s.x;
+            break;
+        case Side::TOP:
+            way.y = band.y = 0;
+            way.height = s.y;
+            band_depth = band.height = bottom;
+            break;
+        case Side::BOTTOM:
+            way.y = bottom;
+            way.height = m_root_height - bottom;
+            band_depth = band.height = m_root_height - s.y;
+            break;
+        }
+
+        bool blocked = false;
+        for (const Head &h : m_heads) {
+            blocked = blocked || hasArea(intersection(way, h.rect));
+        }
+        if (blocked) {
+            continue;
+        }
+        if (f == side) {
+            return StrutBand{ f, band };
+        }
+        if (best_depth == 0 || band_depth < best_depth) {
+            best = StrutBand{ f, band };
+            best_depth = band_depth;
+        }
+    }
+    return best;
 }
 
 int Heads::at(int px, int py) const {

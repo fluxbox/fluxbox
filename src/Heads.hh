@@ -98,6 +98,9 @@ public:
 
     enum Source { FROM_ROOT, FROM_XINERAMA, FROM_RANDR };
 
+    /// in the order of _NET_WM_STRUT_PARTIAL
+    enum class Side { LEFT, RIGHT, TOP, BOTTOM };
+
     Heads();
 
     /**
@@ -129,6 +132,24 @@ public:
     /// @return the head holding the center of a rectangle, else the head
     ///         whose center is nearest to it
     int of(const FbTk::Geometry::Rect &r) const;
+
+    /// a strut as _NET_WM_STRUT_PARTIAL describes it: from one edge of the
+    /// whole screen up to the reserved strip
+    struct StrutBand {
+        Side from;                  ///< the edge of the screen
+        FbTk::Geometry::Rect rect;  ///< in root window coordinates
+    };
+
+    /**
+     * How to describe @a depth pixels reserved along a side of @a head
+     * without claiming space of another head.
+     *
+     * Usually the band starts behind that side. If another head is there,
+     * the strip can still be reached from one of its two ends: the
+     * shallower band is taken. A dead area no head shows doesn't matter.
+     * @return the band, without area if there are heads on all three ways
+     */
+    StrutBand strutBand(int head, Side side, int depth) const;
 
     /**
      * The area @a edge_heads span, into @a rect. If their edges don't make

@@ -508,6 +508,12 @@ public:
                         Strut *next = 0);
     /// remove requested space and destroy strut
     void clearStrut(Strut *strut);
+    /// publish fluxbox's own reservation (head-relative, as for
+    /// requestStrut()) as _NET_WM_STRUT_PARTIAL on 'win', so clients can
+    /// see it. Without a reservation, or if other heads are in the way on
+    /// all sides (see Heads::strutBand()), the property is removed
+    void setStrutProperty(FbTk::FbWindow &win, int head,
+                          int left, int right, int top, int bottom) const;
     /// updates max avaible area for the workspace
     void updateAvailableWorkspaceArea();
 
