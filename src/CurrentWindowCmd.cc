@@ -36,6 +36,7 @@
 #include "FbTk/I18n.hh"
 #include "FbTk/stringstream.hh"
 #include "FbTk/StringUtil.hh"
+#include "FbTk/StringSeq.hh"
 #include "FbTk/Util.hh"
 #include "FbTk/RelCalcHelper.hh"
 
@@ -369,8 +370,8 @@ FbTk::Command<void> *StartResizingCmd::parse(const string &cmd, const string &ar
     FluxboxWindow::ResizeModel mode = FluxboxWindow::DEFAULTRESIZE;
     int corner_size_px = 0;
     int corner_size_pc = 0;
-    std::vector<string> tokens;
-    FbTk::StringUtil::stringtok<std::vector<string> >(tokens, args);
+    FbTk::StringSeq tokens;
+    FbTk::StringUtil::stringtok(tokens, args);
     if (!tokens.empty()) {
         string arg = FbTk::StringUtil::toLower(tokens[0]);
         if (arg == "center")
@@ -504,9 +505,8 @@ void MoveCmd::real_execute() {
 FbTk::Command<void> *ResizeCmd::parse(const string &command, const string &args,
                                 bool trusted) {
 
-    typedef std::vector<string> StringTokens;
-    StringTokens tokens;
-    FbTk::StringUtil::stringtok<StringTokens>(tokens, args);
+    FbTk::StringSeq tokens;
+    FbTk::StringUtil::stringtok(tokens, args);
 
     if (tokens.size() < 1) {
         return 0;
@@ -579,9 +579,8 @@ void ResizeCmd::real_execute() {
 
 FbTk::Command<void> *MoveToCmd::parse(const string &cmd, const string &args,
                                 bool trusted) {
-    typedef std::vector<string> StringTokens;
-    StringTokens tokens;
-    FbTk::StringUtil::stringtok<StringTokens>(tokens, args);
+    FbTk::StringSeq tokens;
+    FbTk::StringUtil::stringtok(tokens, args);
 
     if (tokens.size() < 2)
         return 0;
@@ -785,9 +784,8 @@ void SetDecorCmd::real_execute() {
 
 FbTk::Command<void> *SetAlphaCmd::parse(const string &command, const string &args,
                                   bool trusted) {
-    typedef std::vector<string> StringTokens;
-    StringTokens tokens;
-    FbTk::StringUtil::stringtok<StringTokens>(tokens, args);
+    FbTk::StringSeq tokens;
+    FbTk::StringUtil::stringtok(tokens, args);
 
     int focused, unfocused;
     bool relative, un_rel;

@@ -68,7 +68,6 @@
 
 using std::string;
 using std::pair;
-using std::list;
 
 using FbTk::STLUtil::forAll;
 
@@ -397,7 +396,7 @@ void Toolbar::reconfigure() {
 
     bool need_update = false;
     // parse and transform to lower case
-    list<string> tools;
+    FbTk::StringSeq tools;
     FbTk::StringUtil::stringtok(tools, *m_rc_tools, ", ");
     transform(tools.begin(),
               tools.end(),
@@ -405,9 +404,9 @@ void Toolbar::reconfigure() {
               FbTk::StringUtil::toLower);
 
     if (!tools.empty() && tools.size() == m_tools.size()) {
-        StringList::const_iterator tool_it = tools.begin();
-        StringList::const_iterator current_tool_it = m_tools.begin();
-        StringList::const_iterator tool_it_end = tools.end();
+        FbTk::StringSeq::const_iterator tool_it = tools.begin();
+        FbTk::StringSeq::const_iterator current_tool_it = m_tools.begin();
+        FbTk::StringSeq::const_iterator tool_it_end = tools.end();
         for (; tool_it != tool_it_end; ++tool_it, ++current_tool_it) {
             if (*current_tool_it != *tool_it)
                 break;
@@ -432,8 +431,8 @@ void Toolbar::reconfigure() {
         if (!m_tools.empty()) {
 
             // create items
-            StringList::const_iterator item_it = m_tools.begin();
-            StringList::const_iterator item_it_end = m_tools.end();
+            FbTk::StringSeq::const_iterator item_it = m_tools.begin();
+            FbTk::StringSeq::const_iterator item_it_end = m_tools.end();
             for (; item_it != item_it_end; ++item_it) {
                 ToolbarItem *item = m_tool_factory.create(*item_it, frame.window, *this);
                 if (item == 0)

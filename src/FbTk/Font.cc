@@ -22,6 +22,7 @@
 #include "Font.hh"
 #include "FontImp.hh"
 #include "StringUtil.hh"
+#include "StringSeq.hh"
 #include "stringstream.hh"
 #include "App.hh"
 #include "GContext.hh"
@@ -39,7 +40,6 @@
 
 #include <cstring>
 #include <cstdlib>
-#include <list>
 #include <map>
 #include <typeinfo>
 #include <langinfo.h>
@@ -51,7 +51,6 @@
 
 using std::string;
 using std::map;
-using std::list;
 
 namespace {
 
@@ -166,12 +165,10 @@ bool Font::load(const string &name) {
      }
 
     // split up the namelist
-    typedef list<string> StringList;
-    typedef StringList::iterator StringListIt;
-    StringList names;
-    FbTk::StringUtil::stringtok<StringList>(names, name, "|");
+    StringSeq names;
+    FbTk::StringUtil::stringtok(names, name, "|");
 
-    StringListIt name_it;
+    StringSeq::iterator name_it;
     for (name_it = names.begin(); name_it != names.end(); ++name_it) {
         FbTk::StringUtil::removeTrailingWhitespace(*name_it);
         FbTk::StringUtil::removeFirstWhitespace(*name_it);

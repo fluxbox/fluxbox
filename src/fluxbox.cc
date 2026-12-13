@@ -45,6 +45,7 @@
 #include "FbTk/ImageControl.hh"
 #include "FbTk/EventManager.hh"
 #include "FbTk/StringUtil.hh"
+#include "FbTk/StringSeq.hh"
 #include "FbTk/Util.hh"
 #include "FbTk/Resource.hh"
 #include "FbTk/SimpleCommand.hh"
@@ -500,11 +501,11 @@ Fluxbox::Fluxbox(int argc, char **argv,
             if (! strcmp(m_argv[i], "all"))
                 break;
 
-            vector<string> vals;
+            FbTk::StringSeq vals;
             vector<int> scrtmp;
             int scrnr = 0;
             FbTk::StringUtil::stringtok(vals, m_argv[i], ",:");
-            for (vector<string>::iterator scrit = vals.begin();
+            for (FbTk::StringSeq::iterator scrit = vals.begin();
                  scrit != vals.end(); ++scrit) {
                 scrnr = atoi(scrit->c_str());
                 if (scrnr >= 0 && scrnr < ScreenCount(disp))
@@ -1372,8 +1373,8 @@ void Fluxbox::save_rc() {
         // time... but loading the defaults before saving allows us to rewrite the
         // users changes...
 
-        const BScreen::WorkspaceNames& names = screen->getWorkspaceNames();
-        std::vector<std::string> locale_names;
+        const FbTk::StringSeq& names = screen->getWorkspaceNames();
+        FbTk::StringSeq locale_names;
         for (size_t i=0; i < names.size(); i++)
             locale_names.push_back(FbTk::FbStringUtil::FbStrToLocale(names[i]));
         workspaces_string += FbTk::StringUtil::join(locale_names, ",");
@@ -1479,12 +1480,12 @@ void Fluxbox::load_rc(BScreen &screen) {
                        &value)) {
 
         string values(value.addr);
-        BScreen::WorkspaceNames names;
+        FbTk::StringSeq names;
 
         StringUtil::removeTrailingWhitespace(values);
         StringUtil::removeFirstWhitespace(values);
-        StringUtil::stringtok<BScreen::WorkspaceNames>(names, values, ",");
-        BScreen::WorkspaceNames::iterator it;
+        StringUtil::stringtok(names, values, ",");
+        FbTk::StringSeq::iterator it;
         for(it = names.begin(); it != names.end(); ++it) {
             if (!(*it).empty() && (*it) != "")
             screen.addWorkspaceName((*it).c_str());

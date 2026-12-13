@@ -22,6 +22,7 @@
 #include "StringUtil.hh"
 
 #include <cstdio>
+#include <cstdlib>
 #include <cctype>
 #include <cassert>
 #include <cstring>
@@ -429,9 +430,8 @@ string::size_type removeTrailingWhitespace(string &str) {
     return first_pos;
 }
 
-void splitTokens(const std::string &in, const char *delimiters,
-                 void (*add)(void *ctx, const char *start, std::string::size_type length),
-                 void *ctx) {
+void stringtok(StringSeq &tokens, const std::string &in,
+               const char *delimiters) {
 
     const std::string::size_type len = in.length();
     std::string::size_type i = 0;
@@ -447,10 +447,10 @@ void splitTokens(const std::string &in, const char *delimiters,
 
         // push token
         if (j == std::string::npos) {
-            add(ctx, in.data() + i, len - i);
+            tokens.push_back(in.substr(i));
             return;
         } else
-            add(ctx, in.data() + i, j - i);
+            tokens.push_back(in.substr(i, j - i));
 
         // set up for next loop
         i = j + 1;
@@ -465,6 +465,56 @@ void getFirstWord(const std::string &in, std::string &word, std::string &rest) {
         rest = word.substr(second_pos);
         word.erase(second_pos);
     }
+}
+
+void stringTokensBetween(StringSeq &tokens, const std::string &in,
+        std::string &rest, char first, char last,
+        const char *ok_chars, bool allow_nesting) {
+
+    std::string token;
+    int pos = 0;
+
+    while (true) {
+        int err = getStringBetween(token, in.c_str() + pos, first, last, ok_chars,
+                               allow_nesting);
+        if (err <= 0)
+            break;
+        tokens.push_back(token);
+        pos += err;
+    }
+
+    rest = in.c_str() + pos;
+}
+
+int parseSizeToken(const std::string &token, bool &relative, bool &ignore) {
+
+    if (token.empty())
+        return 0;
+
+    relative = false;
+    ignore = false;
+
+    if (token[0] == '*') {
+        ignore = true;
+        return 0;
+    }
+
+    if (token[token.size() - 1] == '%')
+        relative = true;
+
+    return atoi(token.c_str());
+}
+
+std::string join(const StringSeq &seq, const std::string &separator) {
+
+    std::string out;
+    StringSeq::const_iterator it = seq.begin();
+    for (; it != seq.end(); ++it) {
+        if (it != seq.begin())
+            out += separator;
+        out += *it;
+    }
+    return out;
 }
 
 } // end namespace StringUtil

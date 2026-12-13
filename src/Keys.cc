@@ -30,6 +30,7 @@
 
 #include "FbTk/EventManager.hh"
 #include "FbTk/StringUtil.hh"
+#include "FbTk/StringSeq.hh"
 #include "FbTk/FileUtil.hh"
 #include "FbTk/App.hh"
 #include "FbTk/Command.hh"
@@ -93,13 +94,11 @@
 #include <fstream>
 #include <sstream>
 #include <list>
-#include <vector>
 #include <memory>
 
 using std::cerr;
 using std::endl;
 using std::string;
-using std::vector;
 using std::ifstream;
 using std::istringstream;
 using std::pair;
@@ -370,7 +369,7 @@ void Keys::loadDefaults() {
 bool Keys::addBinding(const string &linebuffer) {
 
     // Parse arguments
-    vector<string> val;
+    FbTk::StringSeq val;
     FbTk::StringUtil::stringtok(val, linebuffer);
 
     // must have at least 1 argument

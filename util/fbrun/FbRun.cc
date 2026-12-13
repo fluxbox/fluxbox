@@ -399,7 +399,7 @@ void FbRun::lastHistoryItem() {
     }
 }
 
-void FbRun::tabComplete(const std::vector<std::string> &list, int &currentItem, bool reverse) {
+void FbRun::tabComplete(const FbTk::StringSeq &list, int &currentItem, bool reverse) {
     if (list.empty()) {
         XBell(m_display, 0);
         return;

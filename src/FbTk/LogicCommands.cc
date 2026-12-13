@@ -23,8 +23,7 @@
 
 #include "CommandParser.hh"
 #include "StringUtil.hh"
-
-#include <vector>
+#include "StringSeq.hh"
 
 using FbTk::StringUtil::removeFirstWhitespace;
 using FbTk::StringUtil::toLower;
@@ -36,12 +35,12 @@ namespace {
 
 template <typename M>
 M *addCommands(M *macro, const string &args, bool trusted) {
-    std::string blah;
-    std::vector<std::string> cmds;
-    StringUtil::stringTokensBetween(cmds, args, blah, '{', '}');
+    std::string ignored_rest;
+    FbTk::StringSeq cmds;
+    StringUtil::stringTokensBetween(cmds, args, ignored_rest, '{', '}');
     RefCount<Command<bool> > cmd(0);
 
-    std::vector<std::string>::iterator it = cmds.begin(), it_end = cmds.end();
+    FbTk::StringSeq::iterator it = cmds.begin(), it_end = cmds.end();
     for (; it != it_end; ++it) {
         cmd.reset( CommandParser<bool>::instance().parse(*it, trusted) );
         if (cmd)
@@ -87,12 +86,12 @@ NotCommand::~NotCommand() {
 
 Command<void> *IfCommand::parse(const std::string &command, const std::string &args,
                           bool trusted) {
-    std::string blah;
-    std::vector<std::string> cmds;
+    std::string ignored_rest;
+    FbTk::StringSeq cmds;
     RefCount<Command<bool> > cond(0);
     RefCount<Command<void> > t(0), f(0);
 
-    StringUtil::stringTokensBetween(cmds, args, blah, '{', '}');
+    StringUtil::stringTokensBetween(cmds, args, ignored_rest, '{', '}');
     if (cmds.size() < 2)
         return 0;
 

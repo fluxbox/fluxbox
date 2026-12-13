@@ -29,6 +29,7 @@
 #include "FbTk/Color.hh"
 #include "FbTk/FbString.hh"
 #include "FbTk/StringUtil.hh"
+#include "FbTk/StringSeq.hh"
 
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
@@ -132,7 +133,7 @@ private:
 
 int main(int argc, char **argv) {
 
-    vector<string> texts_and_fonts;
+    FbTk::StringSeq texts_and_fonts;
     FbTk::Orientation orient = FbTk::ROT0;
     string displayname("");
     string background("white");
@@ -173,7 +174,7 @@ int main(int argc, char **argv) {
         // split at the last '|', the text itself may contain one
         const string& arg = texts_and_fonts[a];
         size_t bar = arg.rfind('|');
-        vector<string> tf;
+        FbTk::StringSeq tf;
         tf.push_back(arg.substr(0, bar));
         tf.push_back(bar == string::npos ? "default" : arg.substr(bar + 1));
 

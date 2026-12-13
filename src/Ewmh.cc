@@ -37,6 +37,7 @@
 #include "FbTk/LayerItem.hh"
 #include "FbTk/Layer.hh"
 #include "FbTk/FbPixmap.hh"
+#include "FbTk/StringSeq.hh"
 
 #include <X11/Xproto.h>
 #include <X11/Xatom.h>
@@ -1079,7 +1080,7 @@ void Ewmh::updateWorkspaceNames(BScreen &screen) {
      *
      */
     XTextProperty text;
-    const BScreen::WorkspaceNames &workspacenames = screen.getWorkspaceNames();
+    const FbTk::StringSeq &workspacenames = screen.getWorkspaceNames();
     const size_t number_of_desks = workspacenames.size();
 
     /* the SPEC states "NULL-terminated strings". This implies, that also the

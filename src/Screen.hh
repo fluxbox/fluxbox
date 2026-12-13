@@ -33,6 +33,7 @@
 #include "TooltipWindow.hh"
 #include "ScreenResource.hh"
 
+#include "FbTk/StringSeq.hh"
 #include "FbTk/MenuTheme.hh"
 #include "FbTk/EventHandler.hh"
 #include "FbTk/Resource.hh"
@@ -83,7 +84,6 @@ class BScreen: public FbTk::EventHandler, private FbTk::NotCopyable {
 public:
     typedef std::list<FluxboxWindow *> Icons;
     typedef std::vector<Workspace *> Workspaces;
-    typedef std::vector<std::string> WorkspaceNames;
 
     BScreen(FbTk::ResourceManager &rm,
             const std::string &screenname, const std::string &altscreenname,
@@ -196,7 +196,7 @@ public:
 
     const Workspaces &getWorkspacesList() const { return m_workspaces_list; }
     Workspaces &getWorkspacesList() { return m_workspaces_list; }
-    const WorkspaceNames &getWorkspaceNames() const { return m_workspace_names; }
+    const FbTk::StringSeq &getWorkspaceNames() const { return m_workspace_names; }
     /**
        @name Screen signals
     */
@@ -540,7 +540,7 @@ private:
     Workspace *m_current_workspace;
     Workspace *m_former_workspace;
 
-    WorkspaceNames m_workspace_names;
+    FbTk::StringSeq m_workspace_names;
     Workspaces m_workspaces_list;
 
     std::unique_ptr<FbWinFrameTheme> m_focused_windowtheme,
