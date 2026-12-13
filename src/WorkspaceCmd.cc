@@ -39,6 +39,7 @@
 #include "FbTk/Geometry.hh"
 #include "FbTk/stringstream.hh"
 #include "FbTk/StringUtil.hh"
+#include "FbTk/StringSeq.hh"
 
 #include "Debug.hh"
 
@@ -49,7 +50,6 @@
 #endif
 #include <algorithm>
 #include <functional>
-#include <vector>
 
 using std::string;
 
@@ -60,7 +60,7 @@ FbTk::Command<void> *WindowListCmd::parse(const string &command, const string &a
                                     bool trusted) {
     FbTk::Command<void> *cmd = 0;
     FbTk::Command<bool> *filter = 0;
-    std::vector<string> tokens;
+    FbTk::StringSeq tokens;
     int opts = 0;
     string pat;
 

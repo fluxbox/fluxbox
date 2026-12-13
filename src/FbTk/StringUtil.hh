@@ -22,13 +22,9 @@
 #ifndef FBTK_STRINGUTIL_HH
 #define FBTK_STRINGUTIL_HH
 
-#include <string>
+#include "StringSeq.hh"
 
-#ifdef HAVE_CSTDLIB
-#include <cstdlib>
-#else
-#include <stdlib.h>
-#endif
+#include <string>
 
 namespace FbTk {
 
@@ -108,87 +104,25 @@ std::string::size_type removeTrailingWhitespace(std::string &str);
 /// splits input at first non-leading whitespace and returns both parts
 void getFirstWord(const std::string &in, std::string &first, std::string &rest);
 
-template <typename Container>
-static void stringTokensBetween(Container &container, const std::string &in,
+/// Appends every string between first and last ("{a} {b}") to tokens,
+/// in order, and leaves whatever follows the last one in rest.
+void stringTokensBetween(StringSeq &tokens, const std::string &in,
         std::string &rest, char first, char last,
-        const char *ok_chars = " \t\n", bool allow_nesting = true) {
+        const char *ok_chars = " \t\n", bool allow_nesting = true);
 
-    std::string token;
-    int pos = 0;
+/// Breaks in into tokens at delimiters and appends them to tokens, in
+/// order. Runs of delimiters count as one; no empty tokens are added.
+void stringtok(StringSeq &tokens, const std::string &in,
+               const char *delimiters = " \t\n");
 
-    while (true) {
-        int err = getStringBetween(token, in.c_str() + pos, first, last, ok_chars,
-                               allow_nesting);
-        if (err <= 0)
-            break;
-        container.push_back(token);
-        pos += err;
-    }
-
-    rest = in.c_str() + pos;
-
-}
-
-/// Splits in at delimiters and calls add(ctx, start, length) for every
-/// token, in order; out of line in StringUtil.cc
-void splitTokens(const std::string &in, const char *delimiters,
-                 void (*add)(void *ctx, const char *start, std::string::size_type length),
-                 void *ctx);
-
-/// Breaks a string into tokens, appended to container with push_back.
-/// The tokenizing is compiled once in StringUtil.cc; only the small
-/// push_back adapter is generated per container type.
-template <typename Container>
-void
-stringtok (Container &container, std::string const &in,
-           const char * const delimiters = " \t\n") {
-    struct Adder {
-        static void add(void *ctx, const char *start, std::string::size_type length) {
-            static_cast<Container *>(ctx)->push_back(std::string(start, length));
-        }
-    };
-    splitTokens(in, delimiters, &Adder::add, &container);
-}
-
-/// Joins the elements of a container, with the separator between them
-template <typename Container>
-static std::string
-join(const Container &container, const std::string &separator) {
-
-    std::string out;
-    typename Container::const_iterator it = container.begin();
-    for (; it != container.end(); ++it) {
-        if (it != container.begin())
-            out += separator;
-        out += *it;
-    }
-    return out;
-}
+/// Joins the strings of seq, with separator between them
+std::string join(const StringSeq &seq, const std::string &separator);
 
 /// Parse token, which might be in formats as follows: <int>, <int>% or *.
 /// @param relative - parsed relative value (percentage suffix)
 /// @param ignore - this token should be ignored (asterisk)
 /// @return parsed integer value or 0 if not applicable
-template <typename Container>
-static int
-parseSizeToken(Container &container, bool &relative, bool &ignore) {
-
-    if (container.empty())
-        return 0;
-
-    relative = false;
-    ignore = false;
-
-    if (container[0] == '*') {
-        ignore = true;
-        return 0;
-    }
-
-    if (container[container.size() - 1] == '%')
-        relative = true;
-
-    return atoi(container.c_str());
-}
+int parseSizeToken(const std::string &token, bool &relative, bool &ignore);
 
 } // end namespace StringUtil
 

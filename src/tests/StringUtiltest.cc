@@ -20,10 +20,10 @@
 // DEALINGS IN THE SOFTWARE.
 
 #include "FbTk/StringUtil.hh"
+#include "FbTk/StringSeq.hh"
 
 #include <cstring>
 #include <cstdlib>
-#include <vector>
 #include <iostream>
 #include <memory>
 
@@ -31,10 +31,10 @@ using namespace std;
 using namespace FbTk;
 
 void testStringtok() {
-    vector<string> ls;
+    FbTk::StringSeq ls;
     StringUtil::stringtok(ls, "   arg1   arg2   \targ3\n  arg4 arg5\t\t\t\targ6\n\n \n\n \t\t\narg7");
     cerr<<"Size:  "<<ls.size()<<". Should be: 7."<<endl;
-    for (vector<string>::const_iterator i = ls.begin();
+    for (FbTk::StringSeq::const_iterator i = ls.begin();
          i != ls.end(); ++i) {
         cerr << ':' << (*i) << ":\n";
     }
@@ -116,7 +116,7 @@ void showError(int line, int pos, string& instr) {
 
 void testGetStringBetween() {
     string out;
-    vector<string> stringlist;
+    FbTk::StringSeq stringlist;
     stringlist.push_back(" \t\t\t   \t[(in \\)\t haha )]  \t\t ");
     stringlist.push_back("(in\\)) {_  _  my_ _}");
     stringlist.push_back("(in) {_  _  my_ _}");

@@ -48,6 +48,7 @@
 #include "Debug.hh"
 
 #include "FbTk/StringUtil.hh"
+#include "FbTk/StringSeq.hh"
 #include "FbTk/Compose.hh"
 #include "FbTk/CommandParser.hh"
 #include "FbTk/EventManager.hh"
@@ -65,11 +66,11 @@
 
 #include <cstring>
 #include <cstdio>
+#include <cstdlib>
 #include <iostream>
 #include <cassert>
 #include <functional>
 #include <algorithm>
-#include <list>
 
 using std::endl;
 using std::string;
@@ -87,10 +88,10 @@ using FbTk::Geometry::Point;
 using FbTk::Geometry::Vec2;
 
 bool Focus::parseProtection(const string &flags, Protection &protect) {
-    std::list<string> labels;
+    FbTk::StringSeq labels;
     StringUtil::stringtok(labels, flags, ", ");
     bool ok = true;
-    std::list<string>::iterator it = labels.begin();
+    FbTk::StringSeq::iterator it = labels.begin();
     for (; it != labels.end(); ++it) {
         const string label = StringUtil::toLower(*it);
         if (label == "lock")

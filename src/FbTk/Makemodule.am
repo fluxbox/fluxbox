@@ -139,6 +139,7 @@ libFbTk_a_SOURCES = \
 	src/FbTk/SimpleCommand.hh \
 	src/FbTk/Slot.hh \
 	src/FbTk/StringUtil.cc \
+	src/FbTk/StringSeq.hh \
 	src/FbTk/StringUtil.hh \
 	src/FbTk/TextBox.cc \
 	src/FbTk/TextBox.hh \

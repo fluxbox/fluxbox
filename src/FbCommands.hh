@@ -24,10 +24,10 @@
 #ifndef FBCOMMANDS_HH
 #define FBCOMMANDS_HH
 
+#include "FbTk/StringSeq.hh"
 #include "FbTk/Command.hh"
 
 #include <memory>
-#include <vector>
 
 #include "ClientMenu.hh"
 #include "ClientPattern.hh"
@@ -50,18 +50,18 @@ private:
 };
 
 /// runs args[0] with args as its argv, without a shell; returns the pid
-int spawn(const std::vector<std::string> &args, int screen_num = -1);
+int spawn(const FbTk::StringSeq &args, int screen_num = -1);
 
 /// runs a program with fixed arguments, without a shell
 class SpawnCmd: public FbTk::Command<void> {
 public:
-    explicit SpawnCmd(const std::vector<std::string> &args, int screen_num = -1):
+    explicit SpawnCmd(const FbTk::StringSeq &args, int screen_num = -1):
         m_args(args), m_screen_num(screen_num) { }
     /// out of line: anchors the vtable in FbCommands.cc
     virtual ~SpawnCmd();
     void execute() { spawn(m_args, m_screen_num); }
 private:
-    std::vector<std::string> m_args;
+    FbTk::StringSeq m_args;
     const int m_screen_num;
 };
 

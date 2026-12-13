@@ -490,8 +490,8 @@ int parseApp(ifstream &file, Application &app, string *first_line = 0) {
             if (!had_error)
                 app.rememberLayer(l);
         } else if (str_key == "dimensions") {
-            std::vector<string> tokens;
-            FbTk::StringUtil::stringtok<std::vector<string> >(tokens, str_label);
+            FbTk::StringSeq tokens;
+            FbTk::StringUtil::stringtok(tokens, str_label);
             if (tokens.size() == 2) {
                 unsigned int h, w;
                 bool h_relative, w_relative, ignore;
@@ -510,8 +510,8 @@ int parseApp(ifstream &file, Application &app, string *first_line = 0) {
             if (str_option.length())
                 r = FluxboxWindow::getCorner(str_option);
             if (!(had_error = (r == FluxboxWindow::ERROR))) {
-                std::vector<string> tokens;
-                FbTk::StringUtil::stringtok<std::vector<string> >(tokens, str_label);
+                FbTk::StringSeq tokens;
+                FbTk::StringUtil::stringtok(tokens, str_label);
                 if (tokens.size() == 2) {
                     int x, y;
                     bool x_relative, y_relative, ignore;

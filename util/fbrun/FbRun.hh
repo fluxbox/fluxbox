@@ -22,6 +22,7 @@
 #ifndef FBRUN_HH
 #define FBRUN_HH
 
+#include "FbTk/StringSeq.hh"
 #include "FbTk/EventHandler.hh"
 #include "FbTk/Font.hh"
 #include "FbTk/FbWindow.hh"
@@ -30,7 +31,6 @@
 #include "FbTk/FbPixmap.hh"
 
 #include <string>
-#include <vector>
 
 /**
    Creates and managed a run window
@@ -83,7 +83,7 @@ private:
     void adjustEndPos();
     void firstHistoryItem();
     void lastHistoryItem();
-    void tabComplete(const std::vector<std::string> &list, int &current, bool reverse = false);
+    void tabComplete(const FbTk::StringSeq &list, int &current, bool reverse = false);
     void tabCompleteApps();
 
     bool m_print; ///< the input should be printed to stdout rather than run
@@ -94,15 +94,15 @@ private:
     FbTk::GContext m_gc; ///< graphic context
     bool m_end; ///< marks when this object is done
 
-    std::vector<std::string> m_history; ///< history list of commands
+    FbTk::StringSeq m_history; ///< history list of commands
     std::string m_history_file; ///< holds filename for command history file
     int m_current_history_item; ///< holds current position in command history
 
-    std::vector<std::string> m_files;
+    FbTk::StringSeq m_files;
     int m_current_files_item;
     std::string m_last_completion_path; ///< last prefix we completed on
 
-    std::vector<std::string> m_apps;
+    FbTk::StringSeq m_apps;
     int m_current_apps_item; ///< holds current position in apps-history
 
     size_t m_completion_pos;

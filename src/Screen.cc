@@ -117,6 +117,7 @@ extern  "C" {
 #include <X11/extensions/Xrandr.h>
 #endif // HAVE_RANDR
 
+#include <cstdlib>
 #include <iostream>
 #include <algorithm>
 #include <functional>
@@ -799,13 +800,14 @@ void BScreen::reconfigureTabs() {
 }
 
 static void parseStruts(const std::string &s, int &l, int &r, int &t, int &b) {
-    std::list<std::string> v;
+    FbTk::StringSeq v;
     FbTk::StringUtil::stringtok(v, s, " ,");
-    std::list<std::string>::iterator it = v.begin();
-    if (it != v.end())   l = std::max(0, atoi(it->c_str()));
-    if (++it != v.end()) r = std::max(0, atoi(it->c_str()));
-    if (++it != v.end()) t = std::max(0, atoi(it->c_str()));
-    if (++it != v.end()) b = std::max(0, atoi(it->c_str()));
+    // by index: stepping an iterator past end() is undefined, and with a
+    // vector it reads garbage for a value with fewer than four parts
+    int *out[] = { &l, &r, &t, &b };
+    for (size_t i = 0; i < v.size() && i < 4; ++i) {
+        *out[i] = std::max(0, atoi(v[i].c_str()));
+    }
 }
 
 void BScreen::reconfigureStruts() {

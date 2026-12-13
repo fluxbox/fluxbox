@@ -42,6 +42,7 @@
 #include "FbTk/EventHandler.hh"
 #include "FbTk/FbWindow.hh"
 #include "FbTk/Signal.hh"
+#include "FbTk/StringSeq.hh"
 
 #include <memory>
 
@@ -198,8 +199,7 @@ private:
     FbTk::Resource<int> m_rc_height;
     FbTk::Resource<std::string> m_rc_tools;
     std::unique_ptr<FbTk::Shape> m_shape;
-    typedef std::list<std::string> StringList;
-    StringList m_tools;
+    FbTk::StringSeq m_tools;
 
     bool m_resize_lock; ///< to lock rearrangeItems or not
     FbTk::SignalTracker m_signal_tracker;

@@ -30,13 +30,13 @@
 #include "Workspace.hh"
 
 #include "FbTk/StringUtil.hh"
+#include "FbTk/StringSeq.hh"
 #include "FbTk/App.hh"
 #include "FbTk/stringstream.hh"
 #include "FbTk/STLUtil.hh"
 
 #include <fstream>
 #include <string>
-#include <vector>
 #include <memory>
 #include <algorithm>
 #include <cstdio>
@@ -281,7 +281,7 @@ ClientPattern::~ClientPattern() {
 
 // return a string representation of this pattern
 string ClientPattern::toString() const {
-    std::vector<string> parts;
+    FbTk::StringSeq parts;
     Terms::const_iterator it = m_terms.begin();
     Terms::const_iterator it_end = m_terms.end();
     for (; it != it_end; ++it) {

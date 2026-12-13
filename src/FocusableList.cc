@@ -28,9 +28,9 @@
 #include "Window.hh"
 
 #include "FbTk/StringUtil.hh"
+#include "FbTk/StringSeq.hh"
 #include "FbTk/MemFun.hh"
 
-#include <vector>
 #include <algorithm>
 
 #ifdef HAVE_CSTRING
@@ -40,7 +40,6 @@
 #endif
 
 using std::string;
-using std::vector;
 
 void FocusableList::parseArgs(const string &in, int &opts, string &pat) {
     string options;
@@ -51,9 +50,9 @@ void FocusableList::parseArgs(const string &in, int &opts, string &pat) {
     pat = in.c_str() + (err > 0 ? err : 0);
 
     // now parse the options
-    vector<string> args;
+    FbTk::StringSeq args;
     FbTk::StringUtil::stringtok(args, options);
-    vector<string>::iterator it = args.begin(), it_end = args.end();
+    FbTk::StringSeq::iterator it = args.begin(), it_end = args.end();
     opts = 0;
     for (; it != it_end; ++it) {
         if (strcasecmp((*it).c_str(), "static") == 0)

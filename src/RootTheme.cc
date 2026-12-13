@@ -33,12 +33,12 @@
 #include "FbTk/Resource.hh"
 #include "FbTk/FileUtil.hh"
 #include "FbTk/StringUtil.hh"
+#include "FbTk/StringSeq.hh"
 #include "FbTk/TextureRender.hh"
 #include "FbTk/I18n.hh"
 
 #include <X11/Xatom.h>
 #include <iostream>
-#include <vector>
 
 #include <sys/types.h>
 #ifdef HAVE_SYS_WAIT_H
@@ -310,7 +310,7 @@ void RootTheme::reconfigTheme() {
     std::string img_path = FbTk::Image::locateFile(filename);
     filename = FbTk::StringUtil::expandFilename(filename);
     // style values go in as plain argv entries; no shell parses them
-    std::vector<std::string> args;
+    FbTk::StringSeq args;
     args.push_back(realProgramName("fbsetbg"));
     args.push_back(m_first ? "-z" : "-Z");
 

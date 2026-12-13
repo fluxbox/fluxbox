@@ -25,6 +25,7 @@
 #define FBTK_RESOURCE_INSTANTIATE
 
 #include "FbTk/StringUtil.hh"
+#include "FbTk/StringSeq.hh"
 #include "FbTk/Resource.hh"
 #include "WinButton.hh"
 
@@ -82,7 +83,7 @@ setFromString(char const *strval) {
 template<>
 string FbTk::Resource<vector<WinButton::Type> >::
 getString() const {
-    vector<string> names;
+    FbTk::StringSeq names;
     for (size_t i = 0; i < m_value.size(); i++) {
         switch (m_value[i]) {
         case WinButton::SHADE:
@@ -122,7 +123,7 @@ getString() const {
 template<>
 void FbTk::Resource<vector<WinButton::Type> >::
 setFromString(char const *strval) {
-    vector<string> val;
+    FbTk::StringSeq val;
     StringUtil::stringtok(val, strval);
     //clear old values
     m_value.clear();
