@@ -539,6 +539,12 @@ void WinClient::setStateModal(bool state) {
     //  modal for its window group."
 }
 
+bool WinClient::refusesFocusOnMap() const {
+    static Atom user_time = XInternAtom(display(), "_NET_WM_USER_TIME", False);
+    bool exists = false;
+    return cardinalProperty(user_time, &exists) == 0 && exists;
+}
+
 bool WinClient::validateClient() const {
     FbTk::App::instance()->sync(false);
 

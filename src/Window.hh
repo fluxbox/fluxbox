@@ -422,6 +422,8 @@ public:
     bool isMoveable() const { return functions.move; }
     bool isStuck() const { return m_state.stuck; }
     bool isFocusNew() const;
+    /// like isFocusNew(), but also respects a client asking not to be focused
+    bool isFocusOnMap(const WinClient &client) const;
     Focus::Protection focusProtection() const { return m_focus_protection; }
     bool hasTitlebar() const { return decorations.titlebar; }
     bool isMoving() const { return moving; }
