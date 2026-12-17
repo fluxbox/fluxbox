@@ -22,9 +22,11 @@ Makefile.in
 /build-aux/
 /config.h
 /config.h.in
+/config.h.in~
 /config.log
 /config.status
 /configure
+/configure~
 /data/apps
 /data/init
 /data/rootmenu
