@@ -3,6 +3,8 @@ check_PROGRAMS= \
 	testFont \
 	testFullscreen \
 	testGeometry \
+	testHeads \
+	testHeadSelector \
 	testKeys \
 	testStringUtil \
 	testTexture
@@ -60,6 +62,25 @@ testKeys_CPPFLAGS = \
 	-I$(src_incdir)
 testKeys_SOURCES = \
 	src/tests/testKeys.cc
+
+testHeads_LDADD = \
+	libFbTk.a
+testHeads_SOURCES = \
+	src/tests/testHeads.cc \
+	src/Heads.cc \
+	src/HeadSelector.cc
+testHeads_CPPFLAGS = \
+	$(AM_CPPFLAGS) \
+	-I$(top_srcdir)/src
+
+testHeadSelector_LDADD = \
+	libFbTk.a
+testHeadSelector_SOURCES = \
+	src/tests/testHeadSelector.cc \
+	src/HeadSelector.cc
+testHeadSelector_CPPFLAGS = \
+	$(AM_CPPFLAGS) \
+	-I$(top_srcdir)/src
 
 testStringUtil_SOURCES = \
 	src/tests/StringUtiltest.cc

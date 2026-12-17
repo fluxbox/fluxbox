@@ -84,6 +84,13 @@ int getStringBetween(std::string& out, const char *instr,
 std::string toLower(const std::string &conv);
 /// @return upper case letters of conv
 std::string toUpper(const std::string &conv);
+
+/// Compare two strings in natural order: runs of digits compare by their
+/// numeric value, everything else byte-wise, so "DP-2" < "DP-10".
+/// Strings equal that way ("DP-02", "DP-2") fall back to byte-wise order.
+/// The order doesn't depend on the locale.
+/// @return <0, 0 or >0, like strcmp()
+int naturalCompare(const std::string &a, const std::string &b);
 #ifdef basename
 #undef basename
 #endif // basename

@@ -217,9 +217,9 @@ Slit::Slit(BScreen &scr, FbTk::Layer &layer, const char *filename)
       m_slitmenu(scr.menuTheme(),
                  scr.imageControl(),
                  *scr.layerManager().getLayer(ResourceLayer::MENU)),
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
       m_xineramaheadmenu(0),
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
       frame(scr.rootWindow()),
        //For KDE dock applets
       m_kwm1_dockwindow(XInternAtom(FbTk::App::instance()->display(),
@@ -244,7 +244,7 @@ Slit::Slit(BScreen &scr, FbTk::Layer &layer, const char *filename)
                      scr.name() + ".slit.placement", scr.altName() + ".Slit.Placement"),
       m_rc_alpha(scr.resourceManager(), 255,
                  scr.name() + ".slit.alpha", scr.altName() + ".Slit.Alpha"),
-      m_rc_on_head(scr.resourceManager(), 0,
+      m_rc_on_head(scr.resourceManager(), "0",
                    scr.name() + ".slit.onhead", scr.altName() + ".Slit.onHead"),
       m_rc_layernum(scr.resourceManager(), ResourceLayer(ResourceLayer::DOCK),
                     scr.name() + ".slit.layer", scr.altName() + ".Slit.Layer") {
@@ -749,8 +749,8 @@ void Slit::reposition() {
         head_w,
         head_h;
 
-    if (screen().hasXinerama()) {
-        int head = *m_rc_on_head;
+    if (screen().hasHeads()) {
+        int head = getOnHead();
         head_x = screen().getHeadX(head);
         head_y = screen().getHeadY(head);
         head_w = screen().getHeadWidth(head);
@@ -1061,10 +1061,10 @@ void Slit::exposeEvent(XExposeEvent &ev) {
 
 void Slit::screenSizeChanged(BScreen &screen) {
     reconfigure();
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
     if (m_xineramaheadmenu)
         m_xineramaheadmenu->reloadHeads();
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
 }
 
 void Slit::clearWindow() {
@@ -1211,7 +1211,7 @@ void Slit::setupMenu() {
         _FB_XTEXT(Menu, Layer, "Layer...", "Title of Layer menu"),
         m_layermenu.get());
 
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
     // always there, even without heads yet: monitors switched on later
     // fill it through reloadHeads(), the submenu itself isn't re-added
     m_xineramaheadmenu = new XineramaHeadMenu<Slit>(
@@ -1222,7 +1222,7 @@ void Slit::setupMenu() {
         *this,
         _FB_XTEXT(Slit, OnHead, "Slit on Head", "Title of Slits On Head menu"));
     m_slitmenu.insertSubmenu(_FB_XTEXT(Menu, OnHead, "On Head...", "Title of On Head menu"), m_xineramaheadmenu);
-#endif //XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
 
     m_slitmenu.insertItem(new FbTk::BoolMenuItem(_FB_XTEXT(Common, AutoHide, "Auto hide", "This thing automatically hides when not close by"),
                                        m_rc_auto_hide,
@@ -1306,8 +1306,12 @@ void Slit::moveToLayer(int layernum) {
     *m_rc_layernum = layernum;
 }
 
-void Slit::saveOnHead(int head) {
-    m_rc_on_head = head;
+int Slit::getOnHead() const {
+    return screen().resolveHead(*m_rc_on_head, 0);
+}
+
+void Slit::saveOnHead(const std::string &value) {
+    m_rc_on_head = value;
     reconfigure();
 }
 

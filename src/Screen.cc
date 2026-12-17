@@ -48,6 +48,7 @@
 #include "FbTk/CommandParser.hh"
 #include "AtomHandler.hh"
 #include "HeadArea.hh"
+#include "HeadsX11.hh"
 #include "FbTk/Geometry.hh"
 #include "FbCommands.hh"
 #ifdef USE_SYSTRAY
@@ -107,12 +108,6 @@ class Toolbar {};
 #include <X11/keysym.h>
 #include <X11/cursorfont.h>
 
-#ifdef XINERAMA
-extern  "C" {
-#include <X11/extensions/Xinerama.h>
-}
-#endif // XINERAMA
-
 #if defined(HAVE_RANDR) || defined(HAVE_RANDR1_2)
 #include <X11/extensions/Xrandr.h>
 #endif // HAVE_RANDR
@@ -157,9 +152,6 @@ int anotherWMRunning(Display *display, XErrorEvent *) {
 }
 
 
-int calcSquareDistance(int x1, int y1, int x2, int y2) {
-    return (x2-x1)*(x2-x1) + (y2-y1)*(y2-y1);
-}
 void clampMenuDelay(int& delay) {
     delay = FbTk::Util::clamp(delay, 0, 5000);
 }
@@ -230,18 +222,21 @@ BScreen::BScreen(FbTk::ResourceManager &rm,
 
     initAtoms(disp);
 
-    // Create the first one, initXinerama will expand this if needed.
+    // Create the first one, initHeads will expand this if needed.
     m_head_areas.resize(1);
     m_head_areas[0] = new HeadArea();
 
-    initXinerama();
+    initHeads();
 
     // setup error handler to catch "screen already managed by other wm"
     XErrorHandler old = XSetErrorHandler((XErrorHandler) anotherWMRunning);
 
+    // StructureNotifyMask: xrandr --setmonitor and --delmonitor change the
+    // heads with only a ConfigureNotify on the root, no RandR event
     rootWindow().setEventMask(ColormapChangeMask | EnterWindowMask | PropertyChangeMask |
                               SubstructureRedirectMask | KeyPressMask | KeyReleaseMask |
-                              ButtonPressMask | ButtonReleaseMask| SubstructureNotifyMask);
+                              ButtonPressMask | ButtonReleaseMask| SubstructureNotifyMask |
+                              StructureNotifyMask);
 
     fluxbox->sync(false);
 
@@ -446,9 +441,9 @@ BScreen::~BScreen() {
         tmp.pop_back();
     }
 
-    if (hasXinerama()) {
-        m_xinerama.heads.clear();
-    }
+    // no heads: clearStrut() then deletes the struts the slit and toolbar
+    // still hold
+    m_heads = Heads();
 
     // slit must be destroyed before headAreas (Struts)
     m_slit.reset(0);
@@ -583,51 +578,34 @@ unsigned int BScreen::currentWorkspaceID() const {
     return m_current_workspace->workspaceID();
 }
 
+// head 0, and a head that doesn't exist, take the struts of head 1: there
+// is no area for the whole screen. Without Xinerama and RandR monitors,
+// head 1 is the whole screen.
 const Strut* BScreen::availableWorkspaceArea(int head) const {
-    if (head > numHeads()) {
-        /* May this ever happen? */
-        static Strut whole(-1 /* should never be used */, 0, width(), 0, height());
-        return &whole;
-    }
-    return m_head_areas[head > 0 ? head-1 : 0]->availableWorkspaceArea();
+    head = validHead(head);
+    return m_head_areas[head > 0 ? head - 1 : 0]->availableWorkspaceArea();
 }
 
-unsigned int BScreen::maxLeft(int head) const {
+// we ignore struts if we're doing full maximization
 
-    // we ignore strut if we're doing full maximization
-    if (hasXinerama())
-        return doFullMax() ? getHeadX(head) :
-            getHeadX(head) + availableWorkspaceArea(head)->left();
-    else
-        return doFullMax() ? 0 : availableWorkspaceArea(head)->left();
+unsigned int BScreen::maxLeft(int head) const {
+    return doFullMax() ? getHeadX(head) :
+        getHeadX(head) + availableWorkspaceArea(head)->left();
 }
 
 unsigned int BScreen::maxRight(int head) const {
-    // we ignore strut if we're doing full maximization
-    if (hasXinerama())
-        return doFullMax() ? getHeadX(head) + getHeadWidth(head) :
-            getHeadX(head) + getHeadWidth(head) - availableWorkspaceArea(head)->right();
-    else
-        return doFullMax() ? width() : width() - availableWorkspaceArea(head)->right();
+    return doFullMax() ? getHeadX(head) + getHeadWidth(head) :
+        getHeadX(head) + getHeadWidth(head) - availableWorkspaceArea(head)->right();
 }
 
 unsigned int BScreen::maxTop(int head) const {
-    // we ignore strut if we're doing full maximization
-
-    if (hasXinerama())
-        return doFullMax() ? getHeadY(head) : getHeadY(head) + availableWorkspaceArea(head)->top();
-    else
-        return doFullMax() ? 0 : availableWorkspaceArea(head)->top();
+    return doFullMax() ? getHeadY(head) :
+        getHeadY(head) + availableWorkspaceArea(head)->top();
 }
 
 unsigned int BScreen::maxBottom(int head) const {
-    // we ignore strut if we're doing full maximization
-
-    if (hasXinerama())
-        return doFullMax() ? getHeadY(head) + getHeadHeight(head) :
-            getHeadY(head) + getHeadHeight(head) - availableWorkspaceArea(head)->bottom();
-    else
-        return doFullMax() ? height() : height() - availableWorkspaceArea(head)->bottom();
+    return doFullMax() ? getHeadY(head) + getHeadHeight(head) :
+        getHeadY(head) + getHeadHeight(head) - availableWorkspaceArea(head)->bottom();
 }
 
 void BScreen::focusedWinFrameThemeReconfigured() {
@@ -1249,21 +1227,15 @@ FluxboxWindow *BScreen::createWindow(WinClient &client) {
 }
 
 Strut *BScreen::requestStrut(int head, int left, int right, int top, int bottom) {
-    if (head < 0) {
-        // no such head: like getHeadX() and friends, use the whole screen
-        head = 0;
-    } else if (head > numHeads() && head != 1) {
-        // head does not exist (if head == 1, then numHeads() == 0,
-        // which means no xinerama, but there's a head after all
-        head = numHeads();
-    }
+    // no such head: like getHeadX() and friends, use the whole screen
+    head = validHead(head);
 
     int begin = head-1;
     int end   = head;
 
-    if (head == 0) { // all heads (or no xinerama)
+    if (head == 0) { // all heads
         begin = 0;
-        end = (numHeads() ? numHeads() : 1);
+        end = numHeads();
     }
 
     Strut* next = 0;
@@ -1281,14 +1253,14 @@ void BScreen::clearStrut(Strut *str) {
     /* The number of heads may have changed, be careful: the head area
      * that held 'str' may be gone, or replaced by one that never knew
      * it. Nothing else owns 'str' then. */
-    if (head >= (numHeads() ? numHeads() : 1) ||
+    if (head >= numHeads() ||
         !m_head_areas[head]->clearStrut(str))
         delete str;
     // str is invalid now
 }
 
 void BScreen::updateAvailableWorkspaceArea() {
-    size_t n = (numHeads() ? numHeads() : 1);
+    size_t n = numHeads();
     bool updated = false;
 
     for (size_t i = 0; i < n; i++) {
@@ -1625,19 +1597,20 @@ void BScreen::renderPosWindow() {
 }
 
 void BScreen::updateSize() {
-    const bool had_xinerama = m_xinerama.avail;
-    const std::vector<XineramaHeadInfo> old_heads = m_xinerama.heads;
+    const Heads old_heads = m_heads;
 
-    // update xinerama layout
-    initXinerama();
+    // first: without Xinerama and RandR monitors the one head is the root
+    const bool root_changed = rootWindow().updateGeometry();
+
+    // update head layout
+    initHeads();
 
     // heads may have moved, appeared or vanished even if the root window
     // kept its size (e.g. two monitors swapped)
-    bool heads_changed = had_xinerama != m_xinerama.avail ||
-                         old_heads != m_xinerama.heads;
+    bool heads_changed = old_heads != m_heads;
 
     // check if window geometry has changed
-    if (rootWindow().updateGeometry()) {
+    if (root_changed) {
         heads_changed = true;
 
         // send resize notify
@@ -1734,51 +1707,20 @@ WinClient *BScreen::findGroupRight(WinClient &winclient) {
 
     return other;
 }
-void BScreen::clearXinerama() {
-    fbdbg<<"BScreen::initXinerama(): dont have Xinerama"<<endl;
 
-    m_xinerama.avail = false;
-    m_xinerama.heads.clear();
-}
-
-void BScreen::initXinerama() {
-#ifdef XINERAMA
-    Display* display = FbTk::App::instance()->display();
-    int number = 0;
-    XineramaScreenInfo *si = XineramaQueryScreens(display, &number);
-
-    if (!si && number == 0) {
-        // Xinerama is (no longer) active: fall through, so the head
-        // areas shrink to one and the struts are redone
-        clearXinerama();
-    } else if (!si) {
-        /* The call may have actually failed. If this is the first time we
-         * init Xinerama, fall back to turning it off. If not, pretend
-         * nothing happened -- another event will tell us and it will work
-         * then. */
-        if (!m_xinerama.heads.empty()) {
-            return;
-        }
-        clearXinerama();
-    } else {
-        m_xinerama.avail = true;
-
-        fbdbg<<"BScreen::initXinerama(): have Xinerama"<<endl;
-
-        m_xinerama.heads.resize(number);
-        for (int i = 0; i < number; i++) {
-            m_xinerama.heads[i]._x = si[i].x_org;
-            m_xinerama.heads[i]._y = si[i].y_org;
-            m_xinerama.heads[i]._width = si[i].width;
-            m_xinerama.heads[i]._height = si[i].height;
-        }
-        XFree(si);
-
-        fbdbg<<"BScreen::initXinerama(): number of heads ="<<number<<endl;
+void BScreen::initHeads() {
+    if (!m_heads.set(HeadsX11::query(FbTk::App::instance()->display(),
+                                     rootWindow().window(), width(), height()))) {
+        // the Xinerama query failed: another event will tell us
+        return;
     }
 
+    fbdbg<<"BScreen::initHeads(): "<<numHeads()<<" heads from "
+         <<(m_heads.source() == Heads::FROM_XINERAMA ? "Xinerama" :
+            m_heads.source() == Heads::FROM_RANDR ? "RandR monitors" : "the root window")<<endl;
+
     /* Reallocate to the new number of heads. */
-    int ha_num = numHeads() ? numHeads() : 1;
+    int ha_num = numHeads();
     int ha_oldnum = m_head_areas.size();
     if (ha_num > ha_oldnum) {
         m_head_areas.resize(ha_num);
@@ -1789,10 +1731,6 @@ void BScreen::initXinerama() {
             delete m_head_areas[i];
         m_head_areas.resize(ha_num);
     }
-
-#else // XINERAMA
-    m_xinerama.avail = false;
-#endif // XINERAMA
 
     reconfigureStruts();
 }
@@ -1811,7 +1749,7 @@ void BScreen::clearStrandedDocks() {
 }
 
 void BScreen::placeInvisibleWindows(bool include_docks) {
-    if (!hasXinerama()) return;
+    if (!hasHeads()) return;
 
     for (Workspaces::iterator i = m_workspaces_list.begin();
             i != m_workspaces_list.end(); ++i) {
@@ -1832,7 +1770,7 @@ void BScreen::placeInvisibleWindows(bool include_docks) {
             bool invisible = true;
             int j;
             for (j = 0; j < numHeads(); ++j) {
-                XineramaHeadInfo& hi = m_xinerama.heads[j];
+                const Heads::Head &hi = m_heads.list()[j];
                 if (FbTk::Geometry::overlapRectangles(hi, w)) {
                     invisible = false;
                     break;
@@ -1850,139 +1788,11 @@ void BScreen::placeInvisibleWindows(bool include_docks) {
     }
 }
 
-int BScreen::getHead(int x, int y) const {
-#ifdef XINERAMA
-    if (hasXinerama()) {
-        for (int i = 0; i < numHeads(); i++) {
-            if (FbTk::Geometry::insideRectangle(m_xinerama.heads[i], x, y)) {
-                return i+1;
-            }
-        }
-    }
-#endif // XINERAMA
-    return 0;
-}
-
-
-int BScreen::getHead(const FbTk::FbWindow &win) const {
-
-    int head = 0; // whole screen
-
-#ifdef XINERAMA
-    if (hasXinerama()) {
-
-        // cast needed to prevent win.x() become "unsigned int" which is bad
-        // since it might be negative
-        int cx = win.x() + static_cast<int>(win.width() / 2);
-        int cy = win.y() + static_cast<int>(win.height() / 2);
-
-        head = getHead(cx, cy);
-        if ( head == 0 ) {
-            // if the center of the window is not on any head then select
-            // the head which center is nearest to the window center
-            long dist = -1;
-            int i;
-            for (i = 0; i < numHeads(); ++i) {
-                const XineramaHeadInfo& hi = m_xinerama.heads[i];
-                long d = calcSquareDistance(cx, cy,
-                    hi.x() + (hi.width() / 2), hi.y() + (hi.height() / 2));
-                if (dist == -1 || d < dist) { // found a closer head
-                    head = i + 1;
-                    dist = d;
-                }
-            }
-        }
-    }
-#endif
-
-    return head;
-}
-
-
 int BScreen::getCurrHead() const {
-    if (!hasXinerama()) return 0;
-    int root_x = 0, root_y = 0;
-#ifdef XINERAMA
-    union { int i; unsigned int ui; Window w; } ignore;
-
-    XQueryPointer(FbTk::App::instance()->display(),
-                  rootWindow().window(), &ignore.w,
-                  &ignore.w, &root_x, &root_y,
-                  &ignore.i, &ignore.i, &ignore.ui);
-#endif // XINERAMA
-    return getHead(root_x, root_y);
-}
-
-int BScreen::getHeadX(int head) const {
-#ifdef XINERAMA
-    if (head <= 0 || head > numHeads()) return 0;
-    return m_xinerama.heads[head-1].x();
-#else
-    return 0;
-#endif // XINERAMA
-}
-
-int BScreen::getHeadY(int head) const {
-#ifdef XINERAMA
-    if (head <= 0 || head > numHeads()) return 0;
-    return m_xinerama.heads[head-1].y();
-#else
-    return 0;
-#endif // XINERAMA
-}
-
-int BScreen::getHeadWidth(int head) const {
-#ifdef XINERAMA
-    if (head <= 0 || head > numHeads()) return width();
-    return m_xinerama.heads[head-1].width();
-#else
-    return width();
-#endif // XINERAMA
-}
-
-int BScreen::getHeadHeight(int head) const {
-#ifdef XINERAMA
-    if (head <= 0 || head > numHeads()) return height();
-    return m_xinerama.heads[head-1].height();
-#else
-    return height();
-#endif // XINERAMA
-}
-
-bool BScreen::getHeadsArea(int top, int bottom, int left, int right,
-                           int &x, int &y, int &w, int &h) const {
-    // without Xinerama there is exactly one monitor: the whole screen
-    const int heads = numHeads() > 0 ? numHeads() : 1;
-    if (top < 1 || top > heads || bottom < 1 || bottom > heads ||
-        left < 1 || left > heads || right < 1 || right > heads) {
-        return false;
-    }
-
-    x = getHeadX(left);
-    y = getHeadY(top);
-    w = getHeadX(right) + getHeadWidth(right) - x;
-    h = getHeadY(bottom) + getHeadHeight(bottom) - y;
-    if (w > 0 && h > 0) {
-        return true;
-    }
-
-    // The edges don't make a box, e.g. "left" is right of "right". Clients
-    // get the numbering wrong: mpv --fs-screen=all counts the monitors in
-    // RandR order, which is not the Xinerama order when the primary monitor
-    // is not the top left one. Take the box around the given heads instead.
-    const int mon[WindowState::FULLSCREEN_EDGES] = { top, bottom, left, right };
-    std::vector<FbTk::Geometry::Rect> rects;
-    for (int i = 0; i < WindowState::FULLSCREEN_EDGES; ++i) {
-        rects.push_back(FbTk::Geometry::Rect{
-                getHeadX(mon[i]), getHeadY(mon[i]),
-                getHeadWidth(mon[i]), getHeadHeight(mon[i]) });
-    }
-    const FbTk::Geometry::Rect box = FbTk::Geometry::boundingRectangle(rects);
-    x = box.x;
-    y = box.y;
-    w = box.width;
-    h = box.height;
-    return w > 0 && h > 0;
+    int x, y;
+    HeadsX11::pointer(FbTk::App::instance()->display(),
+                      rootWindow().window(), x, y);
+    return getHead(x, y);
 }
 
 pair<int,int> BScreen::clampToHead(int head, int x, int y, int w, int h) const {

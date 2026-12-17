@@ -100,6 +100,41 @@ void testShellQuote() {
     }
 }
 
+int testNaturalCompare() {
+    struct {
+        const char *a;
+        const char *b;
+        int truth;
+    } tests[] = {
+        { "DP-2",     "DP-10",   -1 },
+        { "DP-10",    "DP-2",     1 },
+        { "DP-2",     "DP-2",     0 },
+        { "DP-2",     "eDP-1",   -1 },
+        { "DP-10",    "eDP-1",   -1 },
+        { "DP-1",     "DP-1-1",  -1 },
+        { "DP-1-2",   "DP-1-10", -1 },
+        { "DP-02",    "DP-2",    -1 }, // equal numbers: byte-wise
+        { "DP-2",     "DP-02",    1 },
+        { "HDMI-A-1", "DP-1",     1 },
+        { "",         "DP-1",    -1 },
+        { "style2",   "style10", -1 },
+    };
+    int failed = 0;
+    for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); ++i) {
+        int r = StringUtil::naturalCompare(tests[i].a, tests[i].b);
+        r = r < 0 ? -1 : (r > 0 ? 1 : 0);
+        cerr<<"test"<<i + 1<<" ";
+        if (r == tests[i].truth) {
+            cerr<<"ok."<<endl;
+        } else {
+            cerr<<"failed: '"<<tests[i].a<<"' <=> '"<<tests[i].b
+                <<"' = "<<r<<", expected "<<tests[i].truth<<endl;
+            ++failed;
+        }
+    }
+    return failed;
+}
+
 int testExtractNumber() {
     int failed = 0;
 
@@ -147,6 +182,42 @@ int testExtractNumber() {
     }
 
     cerr<<(failed ? "some failed." : "all ok.")<<endl;
+    return failed;
+}
+
+int testInsertUnique() {
+    struct {
+        const char *s;
+        bool inserted;
+    } tests[] = {
+        { "DP-2",  true },
+        { "eDP-1", true },
+        { "DP-2",  false }, // already there: no second entry
+        { "",      true },  // empty is a string like any other
+        { "",      false },
+    };
+    int failed = 0;
+    StringSeq seq;
+    for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); ++i) {
+        const bool r = FbTk::insertUnique(seq, tests[i].s);
+        cerr<<"test"<<i + 1<<" ";
+        if (r == tests[i].inserted) {
+            cerr<<"ok."<<endl;
+        } else {
+            cerr<<"failed: '"<<tests[i].s<<"' -> "<<r
+                <<", expected "<<tests[i].inserted<<endl;
+            ++failed;
+        }
+    }
+    // the order of the first insertions is kept
+    const string all = StringUtil::join(seq, ",");
+    cerr<<"test"<<sizeof(tests) / sizeof(tests[0]) + 1<<" ";
+    if (all == "DP-2,eDP-1,") {
+        cerr<<"ok."<<endl;
+    } else {
+        cerr<<"failed: '"<<all<<"', expected 'DP-2,eDP-1,'"<<endl;
+        ++failed;
+    }
     return failed;
 }
 
@@ -218,7 +289,11 @@ int main() {
     testStrcasestr();
     cerr<<"Testing shellQuote."<<endl;
     testShellQuote();
+    cerr<<"Testing naturalCompare."<<endl;
+    int failed = testNaturalCompare();
     cerr<<"Testing extractNumber."<<endl;
-    int failed = testExtractNumber();
+    failed += testExtractNumber();
+    cerr<<"Testing insertUnique."<<endl;
+    failed += testInsertUnique();
     return failed ? 1 : 0;
 }

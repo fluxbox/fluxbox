@@ -38,6 +38,7 @@ WindowState::WindowState():
     has_fullscreen_monitors(false) {
     fullscreen_monitors[FULLSCREEN_TOP] = fullscreen_monitors[FULLSCREEN_BOTTOM] =
     fullscreen_monitors[FULLSCREEN_LEFT] = fullscreen_monitors[FULLSCREEN_RIGHT] = 0;
+    fullscreen_area = FbTk::Geometry::Rect{ 0, 0, 0, 0 };
 }
 
 bool WindowState::useBorder() const {

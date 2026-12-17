@@ -32,6 +32,7 @@
 #include "FbWinFrameTheme.hh"
 #include "TooltipWindow.hh"
 #include "ScreenResource.hh"
+#include "Heads.hh"
 
 #include "FbTk/StringSeq.hh"
 #include "FbTk/MenuTheme.hh"
@@ -400,49 +401,94 @@ public:
     /// (and maximized windows?)
     void updateSize();
 
-    // Xinerama-related functions
+    // Head-related functions, see Heads
 
-    /// @return true if xinerama is available
-    bool hasXinerama() const { return m_xinerama.avail; }
-    /// @return umber of xinerama heads
-    int numHeads() const { return m_xinerama.heads.size(); }
+    /// @return true if the heads come from Xinerama or RandR monitors,
+    ///         false if the one head is the whole screen
+    bool hasHeads() const { return m_heads.source() != Heads::FROM_ROOT; }
+    /// @return number of heads, at least 1
+    int numHeads() const { return m_heads.count(); }
+    /// @return head if it exists, else 0: the whole screen
+    int validHead(int head) const { return m_heads.valid(head); }
+    const Heads &heads() const { return m_heads; }
 
-    void initXinerama();
-    void clearXinerama();
+    /// read the heads again: Xinerama, RandR monitors or the root
+    void initHeads();
     void clearHeads();
-    /// clean up xinerama
 
-    /**
-     * Determines head number for a position
-     * @param x position in pixels on the screen
-     * @param y position in pixels on the screen
-     * @return head number at this position
-     */
-    int getHead(int x, int y) const;
-    /// @return head number of window
-    int getHead(const FbTk::FbWindow &win) const;
-    /// @return the current head number
+    /// @return head number at a position, 0 if on none
+    int getHead(int x, int y) const { return m_heads.at(x, y); }
+    /// @return head number of window: the head holding its center, or
+    ///         the nearest one
+    int getHead(const FbTk::FbWindow &win) const {
+        const FbTk::Geometry::Rect r = {
+            win.x(), win.y(),
+            static_cast<int>(win.width()), static_cast<int>(win.height())
+        };
+        return m_heads.of(r);
+    }
+    /// @return the head with the pointer
     int getCurrHead() const;
-    /// @return head x position
-    int getHeadX(int head) const;
-    /// @return head y position
-    int getHeadY(int head) const;
-    /// @return width of the head
-    int getHeadWidth(int head) const;
-    /// @return height of the head
-    int getHeadHeight(int head) const;
+    // head 0, and a head that doesn't exist, is the whole screen
+    int getHeadX(int head) const { return m_heads.x(head); }
+    int getHeadY(int head) const { return m_heads.y(head); }
+    int getHeadWidth(int head) const { return m_heads.width(head); }
+    int getHeadHeight(int head) const { return m_heads.height(head); }
 
     /**
-     * Compute the area spanned by the given heads (1-based), as used by
-     * _NET_WM_FULLSCREEN_MONITORS: the top edge of head @a top, the bottom
-     * edge of @a bottom, the left edge of @a left and the right edge of
-     * @a right. Without Xinerama, head 1 is the whole screen.
-     * If these edges don't make a box (e.g. head @a left is right of
-     * head @a right), the box around the four heads is used instead.
-     * @return false if a head does not exist or the area is empty
+     * The area _NET_WM_FULLSCREEN_MONITORS asks for: @a indices holds its
+     * 0-based indices (Heads::Numbering::XINERAMA_ORDER) in
+     * WindowState::FULLSCREEN_* order.
+     * @return false if an index names no head (see Heads::area())
      */
-    bool getHeadsArea(int top, int bottom, int left, int right,
-                      int &x, int &y, int &w, int &h) const;
+    bool fullscreenArea(const int (&indices)[WindowState::FULLSCREEN_EDGES],
+                        FbTk::Geometry::Rect &rect) const {
+        const Heads::EdgeHeads edge_heads = {
+            m_heads.headOfIndex(indices[WindowState::FULLSCREEN_TOP],
+                                Heads::Numbering::XINERAMA_ORDER),
+            m_heads.headOfIndex(indices[WindowState::FULLSCREEN_BOTTOM],
+                                Heads::Numbering::XINERAMA_ORDER),
+            m_heads.headOfIndex(indices[WindowState::FULLSCREEN_LEFT],
+                                Heads::Numbering::XINERAMA_ORDER),
+            m_heads.headOfIndex(indices[WindowState::FULLSCREEN_RIGHT],
+                                Heads::Numbering::XINERAMA_ORDER) };
+        return m_heads.area(edge_heads, rect);
+    }
+
+    /**
+     * The opposite of fullscreenArea(): the indices whose area is @a rect,
+     * into @a indices.
+     * @return false if no heads give @a rect (see Heads::edgeHeadsOf())
+     */
+    bool fullscreenIndices(const FbTk::Geometry::Rect &rect,
+                           int (&indices)[WindowState::FULLSCREEN_EDGES]) const {
+        Heads::EdgeHeads edge_heads;
+        if (!m_heads.edgeHeadsOf(rect, edge_heads)) {
+            return false;
+        }
+        indices[WindowState::FULLSCREEN_TOP] =
+            m_heads.indexOfHead(edge_heads.top, Heads::Numbering::XINERAMA_ORDER);
+        indices[WindowState::FULLSCREEN_BOTTOM] =
+            m_heads.indexOfHead(edge_heads.bottom, Heads::Numbering::XINERAMA_ORDER);
+        indices[WindowState::FULLSCREEN_LEFT] =
+            m_heads.indexOfHead(edge_heads.left, Heads::Numbering::XINERAMA_ORDER);
+        indices[WindowState::FULLSCREEN_RIGHT] =
+            m_heads.indexOfHead(edge_heads.right, Heads::Numbering::XINERAMA_ORDER);
+        return true;
+    }
+
+    /// see Heads::resolve()
+    int resolveHead(const std::string &value, int fallback) const {
+        return m_heads.resolve(value, fallback);
+    }
+    /// see Heads::isMissing()
+    bool isHeadMissing(const std::string &value) const {
+        return m_heads.isMissing(value);
+    }
+    /// @return the RandR names of a head; empty if it has none
+    const FbTk::StringSeq &headNames(int head) const {
+        return m_heads.names(head);
+    }
 
     ///  @return the new (x,y) for a rectangle fitted on a head
     std::pair<int,int> clampToHead(int head, int x, int y, int w, int h) const;
@@ -574,24 +620,7 @@ private:
 
     const ClientPattern *m_cycle_opts;
 
-    // Xinerama related private data
-    struct XineramaHeadInfo {
-        int _x, _y, _width, _height;
-        int x() const { return _x; }
-        int y() const { return _y; }
-        int width() const { return _width; }
-        int height() const { return _height; }
-        bool operator==(const XineramaHeadInfo &o) const {
-            return _x == o._x && _y == o._y &&
-                   _width == o._width && _height == o._height;
-        }
-    };
-    struct {
-        bool avail;
-        int center_x;
-        int center_y;
-        std::vector<XineramaHeadInfo> heads;
-    } m_xinerama;
+    Heads m_heads; ///< never empty once set up
 
     FbTk::Timer m_clear_heads_timer; ///< waits for a RandR burst to settle
     uint64_t m_clear_heads_burst_start; ///< when the current burst began
