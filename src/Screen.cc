@@ -48,6 +48,7 @@
 #include "FbTk/CommandParser.hh"
 #include "AtomHandler.hh"
 #include "HeadArea.hh"
+#include "HeadSelector.hh"
 #include "FbTk/RectangleUtil.hh"
 #include "FbCommands.hh"
 #ifdef USE_SYSTRAY
@@ -1772,6 +1773,7 @@ void BScreen::initXinerama() {
             m_xinerama.heads[i]._height = si[i].height;
         }
         XFree(si);
+        updateHeadNames();
 
         fbdbg<<"BScreen::initXinerama(): number of heads ="<<number<<endl;
     }
@@ -1794,6 +1796,156 @@ void BScreen::initXinerama() {
 #endif // XINERAMA
 
     reconfigureStruts();
+}
+
+namespace {
+
+// a head as a plain rectangle, to compare it with what RandR reports
+template <typename Head>
+FbTk::RectangleUtil::Rect headRect(const Head &head) {
+    const FbTk::RectangleUtil::Rect r = {
+        head.x(), head.y(), head.width(), head.height() };
+    return r;
+}
+
+} // anonymous namespace
+
+// Name each head after its RandR monitor and the outputs it shows.
+//
+// RandR 1.5 servers answer Xinerama queries from their monitor list, so
+// monitor i is head i + 1, also for mirrored monitors with the same
+// rectangle. Older servers have no monitor list: there an output belongs
+// to the head with the same rectangle as its crtc, or else to the head
+// holding the crtc's center (e.g. a monitor tiled from several outputs).
+void BScreen::updateHeadNames() {
+    for (size_t i = 0; i < m_xinerama.heads.size(); ++i)
+        m_xinerama.heads[i].names.clear();
+
+#ifdef HAVE_RANDR
+    Display *disp = FbTk::App::instance()->display();
+    // RandR 1.3 or later: a 1.2 server knows only GetScreenResources,
+    // which probes the hardware on every call (and every RandR event
+    // leads here). Without names the heads still go by their numbers.
+    int event_base, error_base, major = 0, minor = 0;
+    if (!XRRQueryExtension(disp, &event_base, &error_base) ||
+        !XRRQueryVersion(disp, &major, &minor) ||
+        major < 1 || (major == 1 && minor < 3))
+        return;
+
+    XRRScreenResources *res =
+        XRRGetScreenResourcesCurrent(disp, rootWindow().window());
+    if (!res)
+        return;
+
+#ifdef HAVE_RANDR_MONITORS
+    int nmon = 0;
+    XRRMonitorInfo *mons = 0;
+    if (major > 1 || minor >= 5)
+        mons = XRRGetMonitors(disp, rootWindow().window(), True, &nmon);
+    // a list that doesn't match the heads changed between the two
+    // queries: name them by crtc this time, the next RandR event re-reads
+    bool match = mons && nmon == numHeads();
+    for (int m = 0; match && m < nmon; ++m) {
+        const FbTk::RectangleUtil::Rect mon = {
+            mons[m].x, mons[m].y, mons[m].width, mons[m].height };
+        match = FbTk::RectangleUtil::equalRectangles(
+                    headRect(m_xinerama.heads[m]), mon);
+    }
+    if (match) {
+        for (int m = 0; m < nmon; ++m) {
+            FbTk::StringSeq &names = m_xinerama.heads[m].names;
+            char *mname = XGetAtomName(disp, mons[m].name);
+            if (mname) {
+                names.push_back(mname);
+                XFree(mname);
+            }
+            // a monitor made from a crtc is named after its first output
+            for (int o = 0; o < mons[m].noutput; ++o) {
+                XRROutputInfo *oi =
+                    XRRGetOutputInfo(disp, res, mons[m].outputs[o]);
+                if (!oi)
+                    continue;
+                const std::string name(oi->name, oi->nameLen);
+                if (std::find(names.begin(), names.end(), name) == names.end())
+                    names.push_back(name);
+                XRRFreeOutputInfo(oi);
+            }
+        }
+    }
+    if (mons)
+        XRRFreeMonitors(mons);
+    if (match) {
+        XRRFreeScreenResources(res);
+        return;
+    }
+#endif // HAVE_RANDR_MONITORS
+
+    for (int o = 0; o < res->noutput; ++o) {
+        XRROutputInfo *oi = XRRGetOutputInfo(disp, res, res->outputs[o]);
+        if (!oi)
+            continue;
+        XRRCrtcInfo *ci = 0;
+        // "unknown" counts as shown: VNC servers and virtual GPUs can't
+        // tell, but their active crtc shows something
+        if (oi->connection != RR_Disconnected && oi->crtc != None)
+            ci = XRRGetCrtcInfo(disp, res, oi->crtc);
+        if (ci && ci->mode != None && ci->width > 0 && ci->height > 0) {
+            const std::string name(oi->name, oi->nameLen);
+            const FbTk::RectangleUtil::Rect crtc = {
+                ci->x, ci->y, static_cast<int>(ci->width),
+                static_cast<int>(ci->height) };
+            bool found = false;
+            for (size_t i = 0; i < m_xinerama.heads.size(); ++i) {
+                XineramaHeadInfo &hi = m_xinerama.heads[i];
+                if (FbTk::RectangleUtil::equalRectangles(headRect(hi), crtc)) {
+                    hi.names.push_back(name);
+                    found = true;
+                }
+            }
+            if (!found) {
+                int head = getHead(ci->x + static_cast<int>(ci->width / 2),
+                                   ci->y + static_cast<int>(ci->height / 2));
+                if (head > 0)
+                    m_xinerama.heads[head - 1].names.push_back(name);
+            }
+        }
+        if (ci)
+            XRRFreeCrtcInfo(ci);
+        XRRFreeOutputInfo(oi);
+    }
+    XRRFreeScreenResources(res);
+#endif // HAVE_RANDR
+}
+
+namespace {
+
+// every head goes by its number, also without RandR names; numbers
+// first, the first exact match wins
+std::vector<HeadSelector::HeadName> headNameList(const BScreen &screen) {
+    std::vector<HeadSelector::HeadName> names;
+    for (int h = 1; h <= screen.numHeads(); ++h)
+        names.push_back({FbTk::StringUtil::number2String(h), h});
+    for (int h = 1; h <= screen.numHeads(); ++h)
+        for (const std::string &name : screen.headNames(h))
+            names.push_back({name, h});
+    return names;
+}
+
+} // anonymous namespace
+
+int BScreen::resolveHead(const std::string &value, int fallback) const {
+    return HeadSelector::resolve(value, headNameList(*this), fallback);
+}
+
+bool BScreen::isHeadMissing(const std::string &value) const {
+    return HeadSelector::isMissing(value, headNameList(*this));
+}
+
+const FbTk::StringSeq &BScreen::headNames(int head) const {
+    static const FbTk::StringSeq none;
+    if (head < 1 || head > numHeads())
+        return none;
+    return m_xinerama.heads[head - 1].names;
 }
 
 /* Move windows out of inactive heads */

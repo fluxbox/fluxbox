@@ -48,6 +48,12 @@ namespace {
 const size_t DIGITS10_ULONGLONGINT = 20; // ULLONG_MAX = 18446744073709551615
 const size_t DIGITS16_ULONGLONGINT = 16; // ULLONG_MAX = ffffffffffffffff
 
+// std::isdigit() takes an int and is undefined for negative values other
+// than EOF, so a char from a non-ASCII string goes through unsigned char.
+bool isDigit(char c) {
+    return std::isdigit(static_cast<unsigned char>(c)) != 0;
+}
+
 // Skips leading whitespace, like strtol() and friends do.
 const char *skipSpace(const char *in) {
     while (std::isspace(static_cast<unsigned char>(*in))) {
@@ -423,6 +429,48 @@ string toUpper(const string &conv) {
     string ret = conv;
     transform(ret.begin(), ret.end(), ret.begin(), toupper);
     return ret;
+}
+
+int naturalCompare(const string &a, const string &b) {
+    string::size_type i = 0, j = 0;
+    while (i < a.size() && j < b.size()) {
+        if (isDigit(a[i]) && isDigit(b[j])) {
+            string::size_type ie, je;
+            for (ie = i; ie < a.size() && isDigit(a[ie]); ++ie) {
+            }
+            for (je = j; je < b.size() && isDigit(b[je]); ++je) {
+            }
+            // skip leading zeros, then the longer number is the bigger one
+            string::size_type iz, jz;
+            for (iz = i; iz + 1 < ie && a[iz] == '0'; ++iz) {
+            }
+            for (jz = j; jz + 1 < je && b[jz] == '0'; ++jz) {
+            }
+            if (ie - iz != je - jz) {
+                return (ie - iz) < (je - jz) ? -1 : 1;
+            }
+            int c = a.compare(iz, ie - iz, b, jz, je - jz);
+            if (c != 0) {
+                return c;
+            }
+            i = ie;
+            j = je;
+        } else {
+            if (a[i] != b[j]) {
+                return static_cast<unsigned char>(a[i]) <
+                       static_cast<unsigned char>(b[j]) ? -1 : 1;
+            }
+            ++i;
+            ++j;
+        }
+    }
+    if (i < a.size()) {
+        return 1;
+    }
+    if (j < b.size()) {
+        return -1;
+    }
+    return a.compare(b);
 }
 
 string basename(const string &filename) {

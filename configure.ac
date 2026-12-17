@@ -523,6 +523,15 @@ AS_IF([test "x$enable_xrandr" != "xno"], [
 	AS_IF([test "x$have_xrandr" = xno -a "x$enable_xrandr" = xyes], [
 		AC_MSG_ERROR([*** xrandr support requested but libraries not found])
 	])
+	dnl libXrandr 1.5: the monitor list names heads one by one, also
+	dnl mirrored ones that share a rectangle
+	AS_IF([test "x$have_xrandr" = xyes], [
+		save_LIBS=$LIBS
+		LIBS="$RANDR_LIBS $LIBS"
+		AC_CHECK_FUNC([XRRGetMonitors],
+			[AC_DEFINE([HAVE_RANDR_MONITORS], [1], [Define if XRRGetMonitors is available])])
+		LIBS=$save_LIBS
+	])
 ])
 AM_CONDITIONAL([RANDR], [test "$have_xrandr" = "yes"])
 

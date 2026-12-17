@@ -116,8 +116,12 @@ public:
     bool acceptKdeDockapp() const { return *m_rc_kde_dockapp; }
     bool doAutoHide() const { return *m_rc_auto_hide; }
     Placement placement() const { return *m_rc_placement; }
-    int getOnHead() const { return *m_rc_on_head; }
-    void saveOnHead(int head);
+    /// @return the head the value of the onhead resource resolves to
+    int getOnHead() const;
+    /// @return the onhead resource as configured
+    const std::string &onHeadValue() const { return *m_rc_on_head; }
+    /// set the onhead resource: a head number, output name or "0"
+    void saveOnHead(const std::string &value);
     FbTk::Menu &menu() { return m_slitmenu; }
 
     const FbTk::FbWindow &window() const { return frame.window; }
@@ -185,7 +189,8 @@ private:
 
     FbTk::Resource<bool> m_rc_kde_dockapp, m_rc_auto_hide, m_rc_auto_raise, m_rc_maximize_over;
     FbTk::Resource<Slit::Placement> m_rc_placement;
-    FbTk::Resource<int> m_rc_alpha, m_rc_on_head;
+    FbTk::Resource<int> m_rc_alpha;
+    FbTk::Resource<std::string> m_rc_on_head;
     FbTk::Resource<class ResourceLayer> m_rc_layernum;
 };
 

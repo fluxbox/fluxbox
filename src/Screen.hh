@@ -409,6 +409,8 @@ public:
 
     void initXinerama();
     void clearXinerama();
+    /// fill in the RandR output names shown on each xinerama head
+    void updateHeadNames();
     void clearHeads();
     /// clean up xinerama
 
@@ -443,6 +445,20 @@ public:
      */
     bool getHeadsArea(int top, int bottom, int left, int right,
                       int &x, int &y, int &w, int &h) const;
+
+    /**
+     * Resolve the value of an "onhead" resource: "all" or "0" for the
+     * whole screen, else a head number or a RandR output name, falling
+     * back to the next name (see HeadSelector::resolve()).
+     * @param fallback used for an empty value or without heads
+     * @return 0 for the whole screen, else the 1-based head number
+     */
+    int resolveHead(const std::string &value, int fallback) const;
+    /// @return true if the "onhead" value names a head that isn't there
+    ///         (resolveHead() falls back to another one)
+    bool isHeadMissing(const std::string &value) const;
+    /// @return the RandR names of a 1-based head; empty if it has none
+    const FbTk::StringSeq &headNames(int head) const;
 
     ///  @return the new (x,y) for a rectangle fitted on a head
     std::pair<int,int> clampToHead(int head, int x, int y, int w, int h) const;
@@ -577,13 +593,15 @@ private:
     // Xinerama related private data
     struct XineramaHeadInfo {
         int _x, _y, _width, _height;
+        FbTk::StringSeq names; ///< RandR outputs shown here
         int x() const { return _x; }
         int y() const { return _y; }
         int width() const { return _width; }
         int height() const { return _height; }
         bool operator==(const XineramaHeadInfo &o) const {
             return _x == o._x && _y == o._y &&
-                   _width == o._width && _height == o._height;
+                   _width == o._width && _height == o._height &&
+                   names == o.names;
         }
     };
     struct {

@@ -207,7 +207,7 @@ Toolbar::Toolbar(BScreen &scrn, FbTk::Layer &layer, size_t width):
                        scrn.name() + ".toolbar.alpha", scrn.altName() + ".Toolbar.Alpha"),
     m_rc_layernum(scrn.resourceManager(), ResourceLayer(ResourceLayer::DOCK),
                   scrn.name() + ".toolbar.layer", scrn.altName() + ".Toolbar.Layer"),
-    m_rc_on_head(scrn.resourceManager(), 1,
+    m_rc_on_head(scrn.resourceManager(), "1",
                  scrn.name() + ".toolbar.onhead", scrn.altName() + ".Toolbar.onHead"),
     m_rc_placement(scrn.resourceManager(), Toolbar::BOTTOMCENTER,
                    scrn.name() + ".toolbar.placement", scrn.altName() + ".Toolbar.Placement"),
@@ -636,7 +636,7 @@ void Toolbar::setPlacement(Toolbar::Placement where) {
     int head_h = screen().height();
 
     if (screen().hasXinerama()) {
-        int head = *m_rc_on_head;
+        int head = getOnHead();
         head_x = screen().getHeadX(head);
         head_y = screen().getHeadY(head);
         head_w = screen().getHeadWidth(head);
@@ -895,8 +895,12 @@ void Toolbar::setupMenus(bool skip_new_placement) {
     menu().updateMenu();
 }
 
-void Toolbar::saveOnHead(int head) {
-    m_rc_on_head = head;
+int Toolbar::getOnHead() const {
+    return screen().resolveHead(*m_rc_on_head, 1);
+}
+
+void Toolbar::saveOnHead(const std::string &value) {
+    m_rc_on_head = value;
     reconfigure();
 }
 

@@ -396,6 +396,43 @@ int test_boundingRectangle() {
     return failed;
 }
 
+int test_equalRectangles() {
+
+    printf("testing FbTk::RectangleUtil::equalRectangles()\n");
+
+    typedef FbTk::RectangleUtil::Rect R;
+
+    struct _t {
+        const char *what;
+        R a, b;
+        bool truth;
+    };
+
+    const _t tests[] = {
+        { "mirrored heads", { 0, 0, 2560, 1440 }, { 0, 0, 2560, 1440 }, true },
+        { "side by side", { 0, 0, 2560, 1440 }, { 2560, 0, 2560, 1440 }, false },
+        { "other y", { 0, 0, 2560, 1440 }, { 0, 1, 2560, 1440 }, false },
+        { "other width", { 0, 0, 2560, 1440 }, { 0, 0, 1920, 1440 }, false },
+        { "other height", { 0, 0, 2560, 1440 }, { 0, 0, 2560, 1080 }, false },
+        { "empty", { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, true },
+    };
+
+    int failed = 0;
+    for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
+        const _t &t = tests[i];
+        const bool r = FbTk::RectangleUtil::equalRectangles(t.a, t.b);
+        const bool ok = r == t.truth;
+        printf("  %u: %s: %s\n", i, t.what, ok ? "ok" : "failed");
+        if (!ok) {
+            ++failed;
+        }
+    }
+
+    printf("done.\n");
+
+    return failed;
+}
+
 
 int main(int argc, char **argv) {
 
@@ -407,6 +444,7 @@ int main(int argc, char **argv) {
     failed += test_largestFreeRectangle();
     failed += test_gridCell();
     failed += test_boundingRectangle();
+    failed += test_equalRectangles();
 
     return failed ? 1 : 0;
 }

@@ -244,7 +244,7 @@ Slit::Slit(BScreen &scr, FbTk::Layer &layer, const char *filename)
                      scr.name() + ".slit.placement", scr.altName() + ".Slit.Placement"),
       m_rc_alpha(scr.resourceManager(), 255,
                  scr.name() + ".slit.alpha", scr.altName() + ".Slit.Alpha"),
-      m_rc_on_head(scr.resourceManager(), 0,
+      m_rc_on_head(scr.resourceManager(), "0",
                    scr.name() + ".slit.onhead", scr.altName() + ".Slit.onHead"),
       m_rc_layernum(scr.resourceManager(), ResourceLayer(ResourceLayer::DOCK),
                     scr.name() + ".slit.layer", scr.altName() + ".Slit.Layer") {
@@ -750,7 +750,7 @@ void Slit::reposition() {
         head_h;
 
     if (screen().hasXinerama()) {
-        int head = *m_rc_on_head;
+        int head = getOnHead();
         head_x = screen().getHeadX(head);
         head_y = screen().getHeadY(head);
         head_w = screen().getHeadWidth(head);
@@ -1306,8 +1306,12 @@ void Slit::moveToLayer(int layernum) {
     *m_rc_layernum = layernum;
 }
 
-void Slit::saveOnHead(int head) {
-    m_rc_on_head = head;
+int Slit::getOnHead() const {
+    return screen().resolveHead(*m_rc_on_head, 0);
+}
+
+void Slit::saveOnHead(const std::string &value) {
+    m_rc_on_head = value;
     reconfigure();
 }
 

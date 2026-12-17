@@ -983,10 +983,18 @@ Default:;;
 *workspacename, prevworkspace, nextworkspace, iconbar, prevwindow, nextwindow,
 systemtray, clock*
 
-*session.screen0.{slit|toolbar}.onhead*: 'integer'::
+*session.screen0.{slit|toolbar}.onhead*: 'all' | 'integer' | 'output'::
 For those that use xinerama, users can set this value to the number of the
 head where they would like to see the slit and toolbar, starting from 1.
-Setting this to 0 will ignore xinerama information.
+Setting this to *all* or 0 will ignore xinerama information.
++
+With RandR, this can also be the name of an output, e.g. *eDP-1* or
+*DP-2*, or with RandR 1.5 the name of a monitor (*xrandr --listmonitors*,
+see *xrandr*(1)). If no head goes by the given number or name,
+the slit or toolbar moves to the next one in name order, where numbers in
+names count by value (*DP-2* comes before *DP-10*) and head numbers come
+before output names, wrapping around to head 1 after the last one. It
+moves back once that head or output is there again.
 +
 Default: *0* for slit, *1* for toolbar
 
