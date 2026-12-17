@@ -147,6 +147,13 @@ Rect boundingRectangle(const std::vector<Rect> &rects);
 bool equalRectangles(const Rect &a, const Rect &b);
 
 /*
+ * Determines if rectangle 'r' covers any pixel, e.g. a RandR monitor
+ * that is listed although nothing shows it.
+ * @returns true if width and height are both greater than 0
+ */
+bool hasArea(const Rect &r);
+
+/*
  * The center of rectangle 'r', rounded towards its top left corner.
  * @param cx - the x coordinate of the center
  * @param cy - the y coordinate of the center

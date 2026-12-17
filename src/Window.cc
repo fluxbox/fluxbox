@@ -227,7 +227,7 @@ bool isWindowVisibleOnSomeHeadOrScreen(FluxboxWindow const& w) {
     int real_x = w.frame().x();
     int real_y = w.frame().y();
 
-    if (w.screen().hasXinerama()) { // xinerama available => use head info
+    if (w.screen().hasHeads()) { // heads known => use head info
         return (0 != w.screen().getHead(real_x, real_y)); // if visible on some head
     }
     return FbTk::RectangleUtil::insideRectangle(0, 0, w.screen().width(), w.screen().height(), real_x, real_y);
@@ -505,7 +505,7 @@ void FluxboxWindow::init() {
 
     auto sanitizePosition = [&]() {
         int head = screen().getHead(fbWindow());
-        if (head == 0 && screen().hasXinerama())
+        if (head == 0 && screen().hasHeads())
             head = screen().getCurrHead();
         int left = screen().maxLeft(head),   top  = screen().maxTop(head),
             btm  = screen().maxBottom(head), rght = screen().maxRight(head);
@@ -1586,16 +1586,20 @@ void FluxboxWindow::fullscreenMonitorsChanged() {
 }
 
 bool FluxboxWindow::setFullscreenMonitors(int top, int bottom, int left, int right) {
-    int x, y, w, h;
-    // 0-based Xinerama indices, getHeadsArea() takes 1-based heads
-    if (!screen().getHeadsArea(top + 1, bottom + 1, left + 1, right + 1,
-                               x, y, w, h))
+    FbTk::RectangleUtil::Rect area;
+    int mon[WindowState::FULLSCREEN_EDGES];
+    mon[WindowState::FULLSCREEN_TOP] = top;
+    mon[WindowState::FULLSCREEN_BOTTOM] = bottom;
+    mon[WindowState::FULLSCREEN_LEFT] = left;
+    mon[WindowState::FULLSCREEN_RIGHT] = right;
+    if (!screen().fullscreenArea(mon, area)) {
         return false;
+    }
 
-    m_state.fullscreen_monitors[WindowState::FULLSCREEN_TOP] = top;
-    m_state.fullscreen_monitors[WindowState::FULLSCREEN_BOTTOM] = bottom;
-    m_state.fullscreen_monitors[WindowState::FULLSCREEN_LEFT] = left;
-    m_state.fullscreen_monitors[WindowState::FULLSCREEN_RIGHT] = right;
+    // keep the indices the client sent, they are published as they are
+    std::copy(mon, mon + WindowState::FULLSCREEN_EDGES,
+              m_state.fullscreen_monitors);
+    m_state.fullscreen_area = area;
     m_state.has_fullscreen_monitors = true;
     attachHeadsChangedSig();
     fullscreenMonitorsChanged();
@@ -1617,18 +1621,27 @@ void FluxboxWindow::validateFullscreenMonitors() {
         return;
     }
 
-    // the spec lets us keep indices that still exist, the client is
-    // responsible for recomputing them. drop the ones that don't.
-    int x, y, w, h;
-    const int *mon = m_state.fullscreen_monitors;
-    if (!screen().getHeadsArea(mon[WindowState::FULLSCREEN_TOP] + 1,
-                               mon[WindowState::FULLSCREEN_BOTTOM] + 1,
-                               mon[WindowState::FULLSCREEN_LEFT] + 1,
-                               mon[WindowState::FULLSCREEN_RIGHT] + 1,
-                               x, y, w, h)) {
+    // the window stays on the monitors it spans, whatever their numbers
+    // are now: clients like mpv don't send new indices
+    const FbTk::RectangleUtil::Rect &stored = m_state.fullscreen_area;
+    FbTk::RectangleUtil::Rect area;
+    if (screen().fullscreenArea(m_state.fullscreen_monitors, area) &&
+        FbTk::RectangleUtil::equalRectangles(area, stored)) {
+        if (m_initialized && m_state.fullscreen) {
+            frame().applyState();
+        }
+        return;
+    }
+
+    int mon[WindowState::FULLSCREEN_EDGES];
+    if (screen().fullscreenIndices(stored, mon)) {
+        // renumbered: publish the new indices
+        std::copy(mon, mon + WindowState::FULLSCREEN_EDGES,
+                  m_state.fullscreen_monitors);
+        fullscreenMonitorsChanged();
+    } else {
+        // a monitor it spans is gone or has moved
         clearFullscreenMonitors();
-    } else if (m_initialized && m_state.fullscreen) {
-        frame().applyState();
     }
 }
 

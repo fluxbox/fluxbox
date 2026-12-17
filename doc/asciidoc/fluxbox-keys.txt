@@ -347,8 +347,8 @@ two arguments;;
 	alpha value.
 
 *SetHead* 'number'::
-	Moves the window to the given display head. Only available when fluxbox
-	has been compiled with Xinerama support.
+	Moves the window to the given display head (see *MULTI-MONITOR* in
+	*fluxbox*(1)).
 
 *SendToNextHead* ['offset'] / *SendToPrevHead* ['offset']::
 	Sends the current window to the next/previous display head. If you

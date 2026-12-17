@@ -88,4 +88,8 @@ bool isMissing(const std::string &value, const std::vector<HeadName> &names) {
     return true;
 }
 
+bool isPrimary(const std::string &value) {
+    return FbTk::StringUtil::toLower(trimmed(value)) == "primary";
+}
+
 } // namespace HeadSelector

@@ -29,9 +29,9 @@
 #include "LayerMenu.hh"
 #include "Layer.hh"
 
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
 #include "Xinerama.hh"
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
 
 #include "FbTk/Menu.hh"
 #include "FbTk/FbWindow.hh"
@@ -158,9 +158,9 @@ private:
     SlitClients m_client_list;
     std::unique_ptr<LayerMenu> m_layermenu;
     FbMenu m_clientlist_menu, m_slitmenu;
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
     XineramaHeadMenu<Slit> *m_xineramaheadmenu;
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
     std::string m_filename;
 
     struct frame {

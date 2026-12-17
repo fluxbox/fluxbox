@@ -238,6 +238,10 @@ fluxbox_SOURCES = \
 	src/FocusableTheme.hh \
 	src/HeadArea.cc \
 	src/HeadArea.hh \
+	src/Heads.cc \
+	src/Heads.hh \
+	src/HeadsX11.cc \
+	src/HeadsX11.hh \
 	src/HeadSelector.cc \
 	src/HeadSelector.hh \
 	src/IconButton.cc \

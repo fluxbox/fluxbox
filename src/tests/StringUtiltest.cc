@@ -185,6 +185,42 @@ int testExtractNumber() {
     return failed;
 }
 
+int testInsertUnique() {
+    struct {
+        const char *s;
+        bool inserted;
+    } tests[] = {
+        { "DP-2",  true },
+        { "eDP-1", true },
+        { "DP-2",  false }, // already there: no second entry
+        { "",      true },  // empty is a string like any other
+        { "",      false },
+    };
+    int failed = 0;
+    StringSeq seq;
+    for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); ++i) {
+        const bool r = FbTk::insertUnique(seq, tests[i].s);
+        cerr<<"test"<<i + 1<<" ";
+        if (r == tests[i].inserted) {
+            cerr<<"ok."<<endl;
+        } else {
+            cerr<<"failed: '"<<tests[i].s<<"' -> "<<r
+                <<", expected "<<tests[i].inserted<<endl;
+            ++failed;
+        }
+    }
+    // the order of the first insertions is kept
+    const string all = StringUtil::join(seq, ",");
+    cerr<<"test"<<sizeof(tests) / sizeof(tests[0]) + 1<<" ";
+    if (all == "DP-2,eDP-1,") {
+        cerr<<"ok."<<endl;
+    } else {
+        cerr<<"failed: '"<<all<<"', expected 'DP-2,eDP-1,'"<<endl;
+        ++failed;
+    }
+    return failed;
+}
+
 void showError(int line, int pos, string& instr) {
 
     cerr<<"Error on line: "<<line<<endl;
@@ -257,5 +293,7 @@ int main() {
     int failed = testNaturalCompare();
     cerr<<"Testing extractNumber."<<endl;
     failed += testExtractNumber();
+    cerr<<"Testing insertUnique."<<endl;
+    failed += testInsertUnique();
     return failed ? 1 : 0;
 }
