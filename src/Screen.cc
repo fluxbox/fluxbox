@@ -589,7 +589,7 @@ const Strut* BScreen::availableWorkspaceArea(int head) const {
         static Strut whole(-1 /* should never be used */, 0, width(), 0, height());
         return &whole;
     }
-    return m_head_areas[head ? head-1 : 0]->availableWorkspaceArea();
+    return m_head_areas[head > 0 ? head-1 : 0]->availableWorkspaceArea();
 }
 
 unsigned int BScreen::maxLeft(int head) const {
@@ -1249,7 +1249,10 @@ FluxboxWindow *BScreen::createWindow(WinClient &client) {
 }
 
 Strut *BScreen::requestStrut(int head, int left, int right, int top, int bottom) {
-    if (head > numHeads() && head != 1) {
+    if (head < 0) {
+        // no such head: like getHeadX() and friends, use the whole screen
+        head = 0;
+    } else if (head > numHeads() && head != 1) {
         // head does not exist (if head == 1, then numHeads() == 0,
         // which means no xinerama, but there's a head after all
         head = numHeads();
@@ -1912,7 +1915,7 @@ int BScreen::getCurrHead() const {
 
 int BScreen::getHeadX(int head) const {
 #ifdef XINERAMA
-    if (head == 0 || head > numHeads()) return 0;
+    if (head <= 0 || head > numHeads()) return 0;
     return m_xinerama.heads[head-1].x();
 #else
     return 0;
@@ -1921,7 +1924,7 @@ int BScreen::getHeadX(int head) const {
 
 int BScreen::getHeadY(int head) const {
 #ifdef XINERAMA
-    if (head == 0 || head > numHeads()) return 0;
+    if (head <= 0 || head > numHeads()) return 0;
     return m_xinerama.heads[head-1].y();
 #else
     return 0;
@@ -1930,7 +1933,7 @@ int BScreen::getHeadY(int head) const {
 
 int BScreen::getHeadWidth(int head) const {
 #ifdef XINERAMA
-    if (head == 0 || head > numHeads()) return width();
+    if (head <= 0 || head > numHeads()) return width();
     return m_xinerama.heads[head-1].width();
 #else
     return width();
@@ -1939,7 +1942,7 @@ int BScreen::getHeadWidth(int head) const {
 
 int BScreen::getHeadHeight(int head) const {
 #ifdef XINERAMA
-    if (head == 0 || head > numHeads()) return height();
+    if (head <= 0 || head > numHeads()) return height();
     return m_xinerama.heads[head-1].height();
 #else
     return height();
