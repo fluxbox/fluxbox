@@ -300,8 +300,11 @@ REGISTER_COMMAND_PARSER(setxprop, parseSetXPropCmd, void);
 
 void SetHeadCmd::real_execute() {
     int num = m_head;
+    // no head has a negative number; moving relative to the current
+    // head is what SendToNextHead and SendToPrevHead are for
+    if (num < 0)
+        return;
     int total = fbwindow().screen().numHeads();
-    if (num < 0) num += total + 1;
     num = FbTk::Util::clamp(num, 1, total);
     fbwindow().setOnHead(num);
 }
