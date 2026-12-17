@@ -456,8 +456,12 @@ void ArrangeWindowsCmd::execute() {
     }
 
 
+    using FbTk::Geometry::Point;
     using FbTk::Geometry::Rect;
+    using FbTk::Geometry::center;
     using FbTk::Geometry::gridCell;
+    using FbTk::Geometry::overlapArea;
+    using FbTk::Geometry::squareDistance;
 
     // the work area of the head. the stacked modes split it into the half
     // of the main window and the half the other windows are tiled in, which
@@ -540,8 +544,7 @@ void ArrangeWindowsCmd::execute() {
             // window touching the cell does not beat a small one lying in
             // it completely. among windows with the same share (e.g. none
             // at all) the one closest to the cell wins
-            const int cell_center_x = cell.x + cell.width / 2;
-            const int cell_center_y = cell.y + cell.height / 2;
+            const Point cell_center = center(cell);
             long long best_in_cell = -1; // share = best_in_cell / best_size
             long long best_size = 1;
             long long best_dist = 0;
@@ -554,13 +557,12 @@ void ArrangeWindowsCmd::execute() {
                 const int fw = static_cast<int>(f.width()) + fbw2;
                 const int fh = static_cast<int>(f.height()) + fbw2;
 
-                const long long in_cell = FbTk::Geometry::overlapArea(
+                const long long in_cell = overlapArea(
                         cell.x, cell.y, cell.width, cell.height,
                         f.x(), f.y(), fw, fh);
                 const long long size = std::max(static_cast<long long>(fw) * fh, 1LL);
-                const long long dx = f.x() + fw / 2 - cell_center_x;
-                const long long dy = f.y() + fh / 2 - cell_center_y;
-                const long long dist = dx * dx + dy * dy;
+                const long long dist = squareDistance(
+                        center(Rect{ f.x(), f.y(), fw, fh }), cell_center);
 
                 // in_cell / size against best_in_cell / best_size, without
                 // dividing

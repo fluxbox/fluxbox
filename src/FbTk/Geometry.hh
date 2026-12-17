@@ -103,6 +103,11 @@ int overlapArea(const RectangleLikeA& a, const RectangleLikeB& b) {
             b.x(), b.y(), b.width(), b.height());
 }
 
+/// A position, e.g. the center of a rectangle.
+struct Point {
+    int x, y;
+};
+
 /// A plain rectangle, for callers without a rectangle-like type of their own.
 struct Rect {
     int x, y, width, height;
@@ -149,6 +154,18 @@ Rect gridCell(const Rect &area, unsigned int rows, unsigned int cols,
  *          empty
  */
 Rect boundingRectangle(const std::vector<Rect> &rects);
+
+/*
+ * The center of rectangle 'r', rounded towards its top left corner.
+ */
+Point center(const Rect &r);
+
+/*
+ * The square of the distance between 'a' and 'b', e.g. to find the nearest
+ * of several centers without taking a root. Wide enough for any two points
+ * on an X screen.
+ */
+long long squareDistance(const Point &a, const Point &b);
 
 } // namespace Geometry
 } // namespace FbTk

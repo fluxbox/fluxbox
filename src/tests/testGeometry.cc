@@ -445,6 +445,80 @@ int test_boundingRectangle() {
     return failed;
 }
 
+int test_center() {
+
+    printf("testing FbTk::Geometry::center()\n");
+
+    typedef FbTk::Geometry::Rect R;
+
+    struct _t {
+        const char *what;
+        R r;
+        int cx, cy;
+    };
+
+    const _t tests[] = {
+        { "head at origin", { 0, 0, 2560, 1440 }, 1280, 720 },
+        { "head right of it", { 2560, 0, 1920, 1080 }, 3520, 540 },
+        { "negative position", { -1920, -100, 1920, 1080 }, -960, 440 },
+        { "odd size rounds down", { 10, 20, 5, 3 }, 12, 21 },
+        { "empty", { 7, 9, 0, 0 }, 7, 9 },
+    };
+
+    int failed = 0;
+    for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
+        const _t &t = tests[i];
+        const FbTk::Geometry::Point c = FbTk::Geometry::center(t.r);
+        const bool ok = c.x == t.cx && c.y == t.cy;
+        printf("  %u: %s: %s\n", i, t.what, ok ? "ok" : "failed");
+        if (!ok) {
+            ++failed;
+        }
+    }
+
+    printf("done.\n");
+
+    return failed;
+}
+
+
+int test_squareDistance() {
+
+    printf("testing FbTk::Geometry::squareDistance()\n");
+
+    typedef FbTk::Geometry::Point P;
+
+    struct _t {
+        const char *what;
+        P a, b;
+        long long truth;
+    };
+
+    const _t tests[] = {
+        { "same point", { 5, 7 }, { 5, 7 }, 0 },
+        { "3-4-5", { 0, 0 }, { 3, 4 }, 25 },
+        { "either order", { 3, 4 }, { 0, 0 }, 25 },
+        { "negative coordinates", { -3, -4 }, { 0, 0 }, 25 },
+        // 2 * 100000^2 doesn't fit into 32 bits
+        { "beyond int", { 0, 0 }, { 100000, 100000 }, 20000000000LL },
+    };
+
+    int failed = 0;
+    for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
+        const _t &t = tests[i];
+        const long long d = FbTk::Geometry::squareDistance(t.a, t.b);
+        const bool ok = d == t.truth;
+        printf("  %u: %s: %s\n", i, t.what, ok ? "ok" : "failed");
+        if (!ok) {
+            ++failed;
+        }
+    }
+
+    printf("done.\n");
+
+    return failed;
+}
+
 
 int main(int argc, char **argv) {
 
@@ -457,6 +531,8 @@ int main(int argc, char **argv) {
     failed += test_largestFreeRectangle();
     failed += test_gridCell();
     failed += test_boundingRectangle();
+    failed += test_center();
+    failed += test_squareDistance();
 
     return failed ? 1 : 0;
 }

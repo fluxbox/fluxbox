@@ -215,5 +215,15 @@ Rect boundingRectangle(const std::vector<Rect> &rects) {
     return Rect{ x1, y1, x2 - x1, y2 - y1 };
 }
 
+Point center(const Rect &r) {
+    return Point{ r.x + r.width / 2, r.y + r.height / 2 };
+}
+
+long long squareDistance(const Point &a, const Point &b) {
+    const long long dx = static_cast<long long>(b.x) - a.x;
+    const long long dy = static_cast<long long>(b.y) - a.y;
+    return dx * dx + dy * dy;
+}
+
 } // namespace Geometry
 } // namespace FbTk
