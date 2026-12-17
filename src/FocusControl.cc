@@ -76,11 +76,11 @@ FocusControl::FocusControl(BScreen &screen):
     m_focus_new(screen.resourceManager(), true,
                 screen.name()+".focusNewWindows",
                 screen.altName()+".FocusNewWindows"),
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
     m_focus_same_head(screen.resourceManager(), false,
                 screen.name()+".focusSameHead",
                 screen.altName()+".FocusSameHead"),
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
     m_focused_list(screen), m_creation_order_list(screen),
     m_focused_win_list(screen), m_creation_order_win_list(screen),
     m_cycling_list(0),
@@ -268,7 +268,7 @@ Focusable *FocusControl::lastFocusedWindow(int workspace) {
     if (workspace < 0 || workspace >= (int) m_screen.numberOfWorkspaces())
         return m_focused_list.clientList().front();
 
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
     int cur_head = focusSameHead() ? m_screen.getCurrHead() : (-1);
     if(cur_head != -1) {
       FluxboxWindow *fbwindow = focusedFbWindow();
@@ -276,16 +276,16 @@ Focusable *FocusControl::lastFocusedWindow(int workspace) {
         cur_head = -1;
       }
     }
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
 
     Focusables::iterator it = m_focused_list.clientList().begin();
     Focusables::iterator it_end = m_focused_list.clientList().end();
     for (; it != it_end; ++it) {
         if ((*it)->fbwindow() && (*it)->acceptsFocus() &&
             (*it)->fbwindow()->winClient().validateClient() &&
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
             ( (cur_head == -1) || ((*it)->fbwindow()->getOnHead() == cur_head) ) &&
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
             ((((int)(*it)->fbwindow()->workspaceNumber()) == workspace ||
              (*it)->fbwindow()->isStuck()) && !(*it)->fbwindow()->isIconic()))
             return *it;

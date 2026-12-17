@@ -115,8 +115,8 @@ respectively.
     *EXAMPLES*.
 
 *[Head]* {'number'}::
-    Forces the application to open on the 'number' head specified (Xinerama
-    only).
+    Forces the application to open on the 'number' head specified (see
+    *MULTI-MONITOR* in *fluxbox*(1)).
 
 *[Layer]* {'number'}::
     Specify the layer to open the window on (by number). Each layer has a

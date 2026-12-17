@@ -23,6 +23,7 @@
 #define WINDOWSTATE_HH
 
 #include "Layer.hh"
+#include "FbTk/Geometry.hh"
 
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -152,6 +153,9 @@ public:
     /// while not fullscreen, too.
     bool has_fullscreen_monitors;
     int fullscreen_monitors[FULLSCREEN_EDGES];
+    /// the area these monitors covered when they were set: after the
+    /// heads are renumbered, the window stays on this area
+    FbTk::Geometry::Rect fullscreen_area;
 };
 
 #endif // WINDOWSTATE_HH

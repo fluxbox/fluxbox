@@ -215,6 +215,15 @@ Rect boundingRectangle(const std::vector<Rect> &rects) {
     return Rect{ x1, y1, x2 - x1, y2 - y1 };
 }
 
+bool equalRectangles(const Rect &a, const Rect &b) {
+    return a.x == b.x && a.y == b.y &&
+           a.width == b.width && a.height == b.height;
+}
+
+bool hasArea(const Rect &r) {
+    return r.width > 0 && r.height > 0;
+}
+
 Point center(const Rect &r) {
     return Point{ r.x + r.width / 2, r.y + r.height / 2 };
 }

@@ -39,6 +39,7 @@
 #include "FbTk/CommandParser.hh"
 #include "FbTk/Resource.hh"
 #include "FbTk/StringSeq.hh"
+#include "FbTk/StringUtil.hh"
 #include "Screen.hh"
 #include "ScreenPlacement.hh"
 #include "Toolbar.hh"

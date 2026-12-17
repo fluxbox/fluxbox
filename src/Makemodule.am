@@ -238,6 +238,14 @@ fluxbox_SOURCES = \
 	src/FocusableTheme.hh \
 	src/HeadArea.cc \
 	src/HeadArea.hh \
+	src/HeadMenu.cc \
+	src/HeadMenu.hh \
+	src/Heads.cc \
+	src/Heads.hh \
+	src/HeadsX11.cc \
+	src/HeadsX11.hh \
+	src/HeadSelector.cc \
+	src/HeadSelector.hh \
 	src/IconButton.cc \
 	src/IconButton.hh \
 	src/IconbarTheme.cc \
@@ -300,7 +308,6 @@ fluxbox_SOURCES = \
 	src/WorkspaceCmd.hh \
 	src/WorkspaceMenu.cc \
 	src/WorkspaceMenu.hh \
-	src/Xinerama.hh \
 	src/Xutil.cc \
 	src/Xutil.hh \
 	src/fluxbox.cc \
