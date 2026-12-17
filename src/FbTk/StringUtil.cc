@@ -36,6 +36,7 @@
 
 #include <memory>
 #include <algorithm>
+#include <limits>
 #include <string>
 #include <iostream>
 
@@ -47,6 +48,25 @@ namespace {
 const size_t DIGITS10_ULONGLONGINT = 20; // ULLONG_MAX = 18446744073709551615
 const size_t DIGITS16_ULONGLONGINT = 16; // ULLONG_MAX = ffffffffffffffff
 
+// Skips leading whitespace, like strtol() and friends do.
+const char *skipSpace(const char *in) {
+    while (std::isspace(static_cast<unsigned char>(*in))) {
+        ++in;
+    }
+    return in;
+}
+
+// Hexadecimal with a "0x" or "0X" prefix (e.g. keycodes), else decimal.
+// strtol()'s base 0 would also read a leading 0 as octal ("010" as 8),
+// which nobody writing a config file means.
+int numberBase(const char *in) {
+    in = skipSpace(in);
+    if (*in == '+' || *in == '-') {
+        ++in;
+    }
+    return (in[0] == '0' && (in[1] == 'x' || in[1] == 'X')) ? 16 : 10;
+}
+
 template <typename T>
 int extractBigNumber(const char* in, T (*extractFunc)(const char*, char**, int), T& out) {
 
@@ -54,7 +74,7 @@ int extractBigNumber(const char* in, T (*extractFunc)(const char*, char**, int),
 
     int ret = 0;
     char* end = 0;
-    T result = extractFunc(in, &end, 0);
+    T result = extractFunc(in, &end, numberBase(in));
 
     if (errno == 0 && end != in) {
         out = result;
@@ -69,7 +89,10 @@ int extractSignedNumber(const std::string& in, T& out) {
 
     long long int result = 0;
 
-    if (::extractBigNumber(in.c_str(), strtoll, result)) {
+    // fail rather than cut a number down to a different one that fits
+    if (::extractBigNumber(in.c_str(), strtoll, result) &&
+        result >= std::numeric_limits<T>::min() &&
+        result <= std::numeric_limits<T>::max()) {
         out = static_cast<T>(result);
         return 1;
     }
@@ -82,7 +105,13 @@ int extractUnsignedNumber(const std::string& in, T& out) {
 
     unsigned long long int result = 0;
 
-    if (::extractBigNumber(in.c_str(), strtoull, result)) {
+    // strtoull() takes "-1" and wraps it to the largest value
+    if (*skipSpace(in.c_str()) == '-') {
+        return 0;
+    }
+
+    if (::extractBigNumber(in.c_str(), strtoull, result) &&
+        result <= std::numeric_limits<T>::max()) {
         out = static_cast<T>(result);
         return 1;
     }

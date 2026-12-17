@@ -100,6 +100,56 @@ void testShellQuote() {
     }
 }
 
+int testExtractNumber() {
+    int failed = 0;
+
+    // ok: did extractNumber() succeed, value: the expected result if so
+    struct { const char *in; int ok; int value; } ints[] = {
+        { "10",          1, 10 },
+        { " 12",         1, 12 },
+        { "-1",          1, -1 },
+        { "010",         1, 10 },  // decimal, not octal
+        { "08",          1, 8 },
+        { "0x10",        1, 16 },
+        { "0XfF",        1, 255 },
+        { "-0x10",       1, -16 },
+        { "2147483647",  1, 2147483647 },
+        { "-2147483648", 1, -2147483647 - 1 },
+        { "2147483648",  0, 0 },   // doesn't fit into an int
+        { "4294967297",  0, 0 },   // would wrap to 1
+        { "abc",         0, 0 },
+        { "",            0, 0 },
+    };
+    for (size_t i = 0; i < sizeof(ints) / sizeof(ints[0]); ++i) {
+        int v = 0;
+        const int ok = StringUtil::extractNumber(ints[i].in, v);
+        if (ok != ints[i].ok || (ok && v != ints[i].value)) {
+            cerr<<"failed: int '"<<ints[i].in<<"' -> "<<ok<<", "<<v<<endl;
+            ++failed;
+        }
+    }
+
+    struct { const char *in; int ok; unsigned int value; } uints[] = {
+        { "10",          1, 10u },
+        { "0xf3",        1, 0xf3u },  // keycodes
+        { "4294967295",  1, 4294967295u },
+        { "4294967296",  0, 0u },     // doesn't fit into an unsigned int
+        { "-1",          0, 0u },     // would wrap to 4294967295
+        { " -1",         0, 0u },
+    };
+    for (size_t i = 0; i < sizeof(uints) / sizeof(uints[0]); ++i) {
+        unsigned int v = 0;
+        const int ok = StringUtil::extractNumber(uints[i].in, v);
+        if (ok != uints[i].ok || (ok && v != uints[i].value)) {
+            cerr<<"failed: unsigned '"<<uints[i].in<<"' -> "<<ok<<", "<<v<<endl;
+            ++failed;
+        }
+    }
+
+    cerr<<(failed ? "some failed." : "all ok.")<<endl;
+    return failed;
+}
+
 void showError(int line, int pos, string& instr) {
 
     cerr<<"Error on line: "<<line<<endl;
@@ -168,4 +218,7 @@ int main() {
     testStrcasestr();
     cerr<<"Testing shellQuote."<<endl;
     testShellQuote();
+    cerr<<"Testing extractNumber."<<endl;
+    int failed = testExtractNumber();
+    return failed ? 1 : 0;
 }
