@@ -25,6 +25,7 @@
 
 #include "FbMenu.hh"
 #include "fluxbox.hh"
+#include "HeadSelector.hh"
 #include "Screen.hh"
 
 #include "FbTk/RefCount.hh"
@@ -67,6 +68,27 @@ private:
     ItemType &m_object;
     std::vector<int> m_heads;
     std::string m_value;
+};
+
+
+/// saves "primary": the object follows the RandR primary monitor
+template <typename ItemType>
+class XineramaPrimaryMenuItem : public FbTk::RadioMenuItem {
+public:
+    XineramaPrimaryMenuItem(const FbTk::FbString &label, ItemType &object,
+                  FbTk::RefCount<FbTk::Command<void> > &cmd):
+        FbTk::RadioMenuItem(label, cmd), m_object(object) {}
+
+    bool isSelected() const {
+        return HeadSelector::isPrimary(m_object.onHeadValue());
+    }
+    void click(int button, int time, unsigned int mods) {
+        m_object.saveOnHead("primary");
+        FbTk::RadioMenuItem::click(button, time, mods);
+    }
+
+private:
+    ItemType &m_object;
 };
 
 
@@ -183,10 +205,17 @@ void XineramaHeadMenu<ItemType>::reloadHeads()
                   });
         // without a monitor list each mirrored head has all the names
         names.erase(std::unique(names.begin(), names.end()), names.end());
+        // the label marks the primary head; the saved value stays a name
+        FbTk::StringSeq label = names;
+        if (std::find(heads.begin(), heads.end(),
+                      m_screen.heads().primary()) != heads.end()) {
+            label.push_back("primary");
+        }
         std::string tname("Head ");
         tname += FbTk::StringUtil::number2String(i);
-        if (!names.empty())
-            tname += " (" + FbTk::StringUtil::join(names, ", ") + ")";
+        if (!label.empty()) {
+            tname += " (" + FbTk::StringUtil::join(label, ", ") + ")";
+        }
         // save the head's name if it has one: unlike its number, the
         // name stays with the monitor when heads are renumbered
         const std::string value = names.empty() ?
@@ -194,6 +223,9 @@ void XineramaHeadMenu<ItemType>::reloadHeads()
         insertItem(new XineramaHeadMenuItem<ItemType>(
                    tname.c_str(), m_object, heads, value, saverc_cmd));
     }
+    // TODO: nls
+    insertItem(new XineramaPrimaryMenuItem<ItemType>(
+               "Primary Head", m_object, saverc_cmd));
     // TODO: nls
     insertItem(new XineramaHeadMenuItem<ItemType>(
                "All Heads", m_object, std::vector<int>(1, 0), "0", saverc_cmd));

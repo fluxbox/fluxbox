@@ -497,19 +497,13 @@ void FbWinFrame::applyState() {
     if (m_state.shaded) {
         new_h = m_titlebar.height();
     } else if (m_state.fullscreen) {
-        int x, y, w, h;
-        // 0-based Xinerama indices, getHeadsArea() takes 1-based heads
-        const int *mon = m_state.fullscreen_monitors;
+        FbTk::RectangleUtil::Rect area;
         if (m_state.has_fullscreen_monitors &&
-            m_screen.getHeadsArea(mon[WindowState::FULLSCREEN_TOP] + 1,
-                                  mon[WindowState::FULLSCREEN_BOTTOM] + 1,
-                                  mon[WindowState::FULLSCREEN_LEFT] + 1,
-                                  mon[WindowState::FULLSCREEN_RIGHT] + 1,
-                                  x, y, w, h)) {
-            new_x = x;
-            new_y = y;
-            new_w = w;
-            new_h = h;
+            m_screen.fullscreenArea(m_state.fullscreen_monitors, area)) {
+            new_x = area.x;
+            new_y = area.y;
+            new_w = area.width;
+            new_h = area.height;
         } else {
             new_x = m_screen.getHeadX(head);
             new_y = m_screen.getHeadY(head);

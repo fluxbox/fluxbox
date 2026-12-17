@@ -181,7 +181,7 @@ void setupFocusMenu(FbTk::Menu& menu, ConfigMenu::SetupHelper& sh, _Cmd& save_rc
         std::cerr<<e.what()<<std::endl;
     }
 
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
     try {
         fm->insertItem(new FbTk::BoolMenuItem(_FB_XTEXT(Configmenu, FocusSameHead,
             "Keep Head", "Only revert focus on same head"),
@@ -190,7 +190,7 @@ void setupFocusMenu(FbTk::Menu& menu, ConfigMenu::SetupHelper& sh, _Cmd& save_rc
     } catch (FbTk::ResourceException e) {
         std::cerr << e.what() << std::endl;
     }
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
 
     _BOOLITEM(*fm, Configmenu, AutoRaise,
               "Auto Raise", "Auto Raise windows on sloppy",

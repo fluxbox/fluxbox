@@ -2,6 +2,7 @@ check_PROGRAMS= \
 	testDemandAttention \
 	testFont \
 	testFullscreen \
+	testHeads \
 	testHeadSelector \
 	testKeys \
 	testRectangleUtil \
@@ -55,6 +56,16 @@ testKeys_CPPFLAGS = \
 	-I$(src_incdir)
 testKeys_SOURCES = \
 	src/tests/testKeys.cc
+
+testHeads_LDADD = \
+	libFbTk.a
+testHeads_SOURCES = \
+	src/tests/testHeads.cc \
+	src/Heads.cc \
+	src/HeadSelector.cc
+testHeads_CPPFLAGS = \
+	$(AM_CPPFLAGS) \
+	-I$(top_srcdir)/src
 
 testHeadSelector_LDADD = \
 	libFbTk.a

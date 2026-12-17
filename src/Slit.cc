@@ -217,9 +217,9 @@ Slit::Slit(BScreen &scr, FbTk::Layer &layer, const char *filename)
       m_slitmenu(scr.menuTheme(),
                  scr.imageControl(),
                  *scr.layerManager().getLayer(ResourceLayer::MENU)),
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
       m_xineramaheadmenu(0),
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
       frame(scr.rootWindow()),
        //For KDE dock applets
       m_kwm1_dockwindow(XInternAtom(FbTk::App::instance()->display(),
@@ -749,7 +749,7 @@ void Slit::reposition() {
         head_w,
         head_h;
 
-    if (screen().hasXinerama()) {
+    if (screen().hasHeads()) {
         int head = getOnHead();
         head_x = screen().getHeadX(head);
         head_y = screen().getHeadY(head);
@@ -1061,10 +1061,10 @@ void Slit::exposeEvent(XExposeEvent &ev) {
 
 void Slit::screenSizeChanged(BScreen &screen) {
     reconfigure();
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
     if (m_xineramaheadmenu)
         m_xineramaheadmenu->reloadHeads();
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
 }
 
 void Slit::clearWindow() {
@@ -1211,8 +1211,8 @@ void Slit::setupMenu() {
         _FB_XTEXT(Menu, Layer, "Layer...", "Title of Layer menu"),
         m_layermenu.get());
 
-#ifdef XINERAMA
-    if (screen().hasXinerama()) {
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
+    if (screen().hasHeads()) {
         m_xineramaheadmenu = new XineramaHeadMenu<Slit>(
             screen().menuTheme(),
             screen(),
@@ -1222,7 +1222,7 @@ void Slit::setupMenu() {
             _FB_XTEXT(Slit, OnHead, "Slit on Head", "Title of Slits On Head menu"));
         m_slitmenu.insertSubmenu(_FB_XTEXT(Menu, OnHead, "On Head...", "Title of On Head menu"), m_xineramaheadmenu);
     }
-#endif //XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
 
     m_slitmenu.insertItem(new FbTk::BoolMenuItem(_FB_XTEXT(Common, AutoHide, "Auto hide", "This thing automatically hides when not close by"),
                                        m_rc_auto_hide,

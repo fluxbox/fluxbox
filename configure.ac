@@ -516,6 +516,7 @@ AM_CONDITIONAL([XEXT], [test "$have_xext" = "yes"])
 
 dnl Check for RANDR support and proper library files.
 have_xrandr=no
+have_xrandr_monitors=no
 AC_ARG_ENABLE([xrandr], AS_HELP_STRING([--disable-xrandr], [disable xrandr support]))
 AS_IF([test "x$enable_xrandr" != "xno"], [
 	PKG_CHECK_MODULES([RANDR], [ xrandr >= 1.4.0 ],
@@ -524,12 +525,14 @@ AS_IF([test "x$enable_xrandr" != "xno"], [
 		AC_MSG_ERROR([*** xrandr support requested but libraries not found])
 	])
 	dnl libXrandr 1.5: the monitor list names heads one by one, also
-	dnl mirrored ones that share a rectangle
+	dnl mirrored ones that share a rectangle; without Xinerama, it is
+	dnl where the heads come from
 	AS_IF([test "x$have_xrandr" = xyes], [
 		save_LIBS=$LIBS
 		LIBS="$RANDR_LIBS $LIBS"
 		AC_CHECK_FUNC([XRRGetMonitors],
-			[AC_DEFINE([HAVE_RANDR_MONITORS], [1], [Define if XRRGetMonitors is available])])
+			[AC_DEFINE([HAVE_RANDR_MONITORS], [1], [Define if XRRGetMonitors is available])
+			 have_xrandr_monitors=yes])
 		LIBS=$save_LIBS
 	])
 ])
@@ -712,6 +715,21 @@ AS_IF([test "x$REGEXP_SRC" = xtrue], [have_regexp=yes], [have_regexp=no])
 AS_IF([test "x$fb_iconv" = xno], [have_iconv=no], [have_iconv=yes])
 AS_IF([test "x$have_xft" = xyes], [have_xft_utf8=$have_utf8], [have_xft_utf8=no])
 
+dnl monitors as separate heads come from Xinerama, RandR 1.5 monitors or both
+have_multimonitor=no
+fb_heads=
+AS_IF([test "x$have_xinerama" = xyes], [
+	have_multimonitor=yes
+	fb_heads="Xinerama"
+])
+AS_IF([test "x$have_xrandr_monitors" = xyes], [
+	have_multimonitor=yes
+	fb_heads="${fb_heads:+$fb_heads, }RandR 1.5"
+])
+AS_IF([test "x$have_multimonitor" = xyes],
+	[fb_multimonitor="monitors as separate heads ($fb_heads)"],
+	[fb_multimonitor="monitors as separate heads (needs Xinerama or RandR 1.5)"])
+
 dnl same names and order as 'fluxbox -info' (src/cli_info.cc)
 AC_MSG_RESULT([Compiled options (- => disabled):])
 AC_MSG_RESULT([])
@@ -719,16 +737,18 @@ fb_option BIDI "$have_fribidi" "bi-directional text support (right-to-left)" "$e
 fb_option DEBUG "$enable_debug" "verbose debugging output"
 fb_option EWMH "$enable_ewmh" "interoperability with external panels, pagers and applications"
 fb_option IMLIB2 "$have_imlib2" "PNG and JPEG images in styles, menus and icons" "$enable_imlib2" imlib2
+fb_option MONITORS "$have_xrandr_monitors" "heads from RandR 1.5 monitors, without Xinerama" "$have_xrandr" XRRGetMonitors
+fb_option MULTIMONITOR "$have_multimonitor" "$fb_multimonitor"
 fb_option NLS "$enable_nls" "native language support (non-english interface)"
+fb_option RANDR "$have_xrandr" "follows monitors being added, removed or rearranged" "$enable_xrandr" xrandr
 fb_option REMEMBER "$enable_remember" "remembers window settings (apps file)"
 fb_option RENDER "$have_xrender" "transparent menus, toolbar and windows" "$enable_xrender" xrender
 fb_option SHAPE "$have_xext" "shaped windows and rounded corners" "$enable_xext" xext
 fb_option SLIT "$enable_slit" "slit, a dock for dockapps"
 fb_option SYSTEMTRAY "$enable_systray" "system tray in the toolbar"
 fb_option TOOLBAR "$enable_toolbar" "toolbar with workspaces, window list and clock"
-fb_option RANDR "$have_xrandr" "follows monitors being added, removed or rearranged" "$enable_xrandr" xrandr
 fb_option XFT "$have_xft" "anti-aliased fonts (Xft with FreeType)" "$enable_xft" xft
-fb_option XINERAMA "$have_xinerama" "multi monitor support" "$enable_xinerama" xinerama
+fb_option XINERAMA "$have_xinerama" "heads from Xinerama" "$enable_xinerama" xinerama
 fb_option XMB "$enable_xmb" "multibyte text, e.g. Chinese and Japanese, without xft"
 fb_option XPM "$have_xpm" "XPM images in styles, menus and icons" "$enable_xpm" xpm
 AC_MSG_RESULT([])
