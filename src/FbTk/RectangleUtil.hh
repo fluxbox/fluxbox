@@ -146,6 +146,13 @@ Rect boundingRectangle(const std::vector<Rect> &rects);
  */
 bool equalRectangles(const Rect &a, const Rect &b);
 
+/*
+ * The center of rectangle 'r', rounded towards its top left corner.
+ * @param cx - the x coordinate of the center
+ * @param cy - the y coordinate of the center
+ */
+void center(const Rect &r, int &cx, int &cy);
+
 } // namespace RectangleUtil
 } // namespace FbTk
 

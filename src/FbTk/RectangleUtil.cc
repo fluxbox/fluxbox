@@ -216,5 +216,10 @@ bool equalRectangles(const Rect &a, const Rect &b) {
            a.width == b.width && a.height == b.height;
 }
 
+void center(const Rect &r, int &cx, int &cy) {
+    cx = r.x + r.width / 2;
+    cy = r.y + r.height / 2;
+}
+
 } // namespace RectangleUtil
 } // namespace FbTk
