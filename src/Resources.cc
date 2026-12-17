@@ -53,7 +53,9 @@ getString() const {
 template<>
 void FbTk::Resource<int>::
 setFromString(const char* strval) {
-    FbTk::StringUtil::extractNumber(strval, get());
+    if (!FbTk::StringUtil::extractNumber(strval, get())) {
+        setDefaultValue();
+    }
 }
 
 template<>
