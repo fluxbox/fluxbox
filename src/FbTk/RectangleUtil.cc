@@ -211,5 +211,33 @@ Rect boundingRectangle(const std::vector<Rect> &rects) {
     return Rect{ x1, y1, x2 - x1, y2 - y1 };
 }
 
+Rect fitCentered(const Rect &area, int width, int height, bool grow) {
+
+    if (area.width <= 0 || area.height <= 0 || width <= 0 || height <= 0) {
+        return Rect{ area.x, area.y, width, height };
+    }
+
+    int w = width;
+    int h = height;
+    const bool fits = width <= area.width && height <= area.height;
+    if (!fits || grow) {
+        // compare the aspect ratios: width / height against the area's
+        const long long wide = static_cast<long long>(width) * area.height;
+        const long long tall = static_cast<long long>(height) * area.width;
+        if (wide >= tall) {
+            w = area.width;
+            h = static_cast<int>(static_cast<long long>(height) * area.width / width);
+        } else {
+            h = area.height;
+            w = static_cast<int>(static_cast<long long>(width) * area.height / height);
+        }
+        w = std::max(w, 1);
+        h = std::max(h, 1);
+    }
+
+    return Rect{ area.x + (area.width - w) / 2,
+                 area.y + (area.height - h) / 2, w, h };
+}
+
 } // namespace RectangleUtil
 } // namespace FbTk

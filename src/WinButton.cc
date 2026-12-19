@@ -31,6 +31,7 @@
 #include "FbTk/Color.hh"
 #include "FbTk/Command.hh"
 #include "FbTk/RefCount.hh"
+#include "FbTk/RectangleUtil.hh"
 
 #ifdef SHAPE
 #include <X11/extensions/shape.h>
@@ -254,13 +255,19 @@ void WinButton::drawType() {
 
             Display* disp = m_listen_to.fbWindow().display();
 
+            // center the icon inside the 2 pixel margin
+            const FbTk::RectangleUtil::Rect area = { 2, 2, w - 4, h - 4 };
+            const FbTk::RectangleUtil::Rect pos = FbTk::RectangleUtil::fitCentered(area,
+                    static_cast<int>(m_icon_pixmap.width()),
+                    static_cast<int>(m_icon_pixmap.height()), false);
+
             if (m_icon_mask.drawable()) {
                 XSetClipMask(disp, gc(), m_icon_mask.drawable());
-                XSetClipOrigin(disp, gc(), 2, 2);
+                XSetClipOrigin(disp, gc(), pos.x, pos.y);
             }
 
             copyArea(m_icon_pixmap.drawable(), gc(),
-                     0, 0, 2, 2,
+                     0, 0, pos.x, pos.y,
                      m_icon_pixmap.width(), m_icon_pixmap.height());
 
             if (m_icon_mask.drawable())
@@ -322,7 +329,13 @@ void WinButton::updateAll() {
             m_icon_mask.release();
         }
 
-        m_icon_pixmap.scaleWithMask(m_icon_mask, w, h);
+        // fill the button inside its 2 pixel margin, keeping the aspect
+        // ratio; drawType() centers it
+        const FbTk::RectangleUtil::Rect area = { 0, 0, w, h };
+        const FbTk::RectangleUtil::Rect fit = FbTk::RectangleUtil::fitCentered(area,
+                static_cast<int>(m_icon_pixmap.width()),
+                static_cast<int>(m_icon_pixmap.height()), true);
+        m_icon_pixmap.scaleWithMask(m_icon_mask, fit.width, fit.height);
 
     }
 

@@ -139,6 +139,19 @@ Rect gridCell(const Rect &area, unsigned int rows, unsigned int cols,
  */
 Rect boundingRectangle(const std::vector<Rect> &rects);
 
+/*
+ * A width x height rectangle fitted into 'area' and centered in it, with
+ * its aspect ratio kept, e.g. an icon placed in the space for it. A
+ * rectangle larger than 'area' shrinks to fit; a smaller one grows to fit
+ * only with 'grow', else it keeps its size. A side never shrinks below 1.
+ * @param area - the space to fit into
+ * @param width, height - the size of the rectangle to fit
+ * @param grow - whether a smaller rectangle grows to fill 'area'
+ * @returns the fitted rectangle; with an empty 'area' or an empty
+ *          rectangle: width x height unchanged, at the top left of 'area'
+ */
+Rect fitCentered(const Rect &area, int width, int height, bool grow);
+
 } // namespace RectangleUtil
 } // namespace FbTk
 

@@ -117,6 +117,16 @@ private:
         std::string filename;
     };
     std::unique_ptr<Icon> m_icon;
+
+    /// icon() fitted into a box, kept until the icon or the box changes
+    struct ScaledIcon {
+        PixmapWithMask pixmap;
+        Pixmap src_pixmap, src_mask;
+        unsigned int src_width, src_height;
+        int box;
+    };
+    const PixmapWithMask *scaledIcon(int box) const;
+    mutable std::unique_ptr<ScaledIcon> m_scaled_icon;
 };
 
 } // end namespace FbTk
