@@ -23,6 +23,8 @@
 #define FBTK_PIXMAPWITHMASK_HH
 
 #include "FbPixmap.hh"
+#include "Geometry.hh"
+
 namespace FbTk {
 
 class PixmapWithMask {
@@ -32,6 +34,19 @@ public:
 
     void scale(unsigned int width, unsigned int height) {
         pixmap().scaleWithMask(mask(), width, height);
+    }
+    /// scales the pixmap to fit a square of box x box, keeping its aspect
+    /// ratio: a larger one shrinks, a smaller one grows only with 'grow'
+    void fitInto(int box, bool grow) {
+        if (m_pixmap.drawable() == 0) {
+            return;
+        }
+        const Geometry::Size current = Geometry::size(m_pixmap);
+        const Geometry::Size fit = Geometry::fitSize(
+                Geometry::Size{ box, box }, current, grow);
+        if (fit != current) {
+            scale(fit.width, fit.height);
+        }
     }
     unsigned int width() const { return m_pixmap.width(); }
     unsigned int height() const { return m_pixmap.height(); }
