@@ -397,6 +397,64 @@ int test_boundingRectangle() {
 }
 
 
+int test_fitCentered() {
+
+    printf("testing FbTk::RectangleUtil::fitCentered()\n");
+
+    typedef FbTk::RectangleUtil::Rect R;
+
+    struct _t {
+        const char *what;
+        R area;
+        int width, height;
+        bool grow;
+        R truth;
+    };
+
+    const _t tests[] = {
+        { "smaller, no grow: kept and centered",
+          { 0, 0, 24, 24 }, 6, 9, false, { 9, 7, 6, 9 } },
+        { "smaller, grow: fills the height",
+          { 0, 0, 24, 24 }, 6, 9, true, { 4, 0, 16, 24 } },
+        { "same size",
+          { 5, 5, 24, 24 }, 24, 24, false, { 5, 5, 24, 24 } },
+        { "square into square, grow",
+          { 0, 0, 20, 20 }, 16, 16, true, { 0, 0, 20, 20 } },
+        { "too tall: shrinks to the height",
+          { 0, 0, 24, 24 }, 12, 40, false, { 8, 0, 7, 24 } },
+        { "too wide: shrinks to the width",
+          { 0, 0, 20, 20 }, 32, 16, false, { 0, 5, 20, 10 } },
+        { "wide into a wide area, moved",
+          { 100, 50, 40, 20 }, 64, 64, false, { 110, 50, 20, 20 } },
+        { "thin line keeps 1 pixel",
+          { 0, 0, 20, 20 }, 100, 1, false, { 0, 9, 20, 1 } },
+        { "too wide by one pixel",
+          { 0, 0, 24, 24 }, 25, 24, false, { 0, 0, 24, 23 } },
+        { "empty area: unchanged at its top left",
+          { 3, 4, 0, 24 }, 6, 9, true, { 3, 4, 6, 9 } },
+        { "empty rectangle: unchanged",
+          { 3, 4, 24, 24 }, 0, 9, true, { 3, 4, 0, 9 } },
+    };
+
+    int failed = 0;
+    for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
+        const _t &t = tests[i];
+        const R r = FbTk::RectangleUtil::fitCentered(t.area, t.width, t.height, t.grow);
+        const bool ok = r.x == t.truth.x && r.y == t.truth.y &&
+                        r.width == t.truth.width && r.height == t.truth.height;
+        printf("  %u: %s: %d,%d %dx%d: %s\n", i, t.what,
+                r.x, r.y, r.width, r.height, ok ? "ok" : "failed");
+        if (!ok) {
+            ++failed;
+        }
+    }
+
+    printf("done.\n");
+
+    return failed;
+}
+
+
 int main(int argc, char **argv) {
 
     int failed = 0;
@@ -407,6 +465,7 @@ int main(int argc, char **argv) {
     failed += test_largestFreeRectangle();
     failed += test_gridCell();
     failed += test_boundingRectangle();
+    failed += test_fitCentered();
 
     return failed ? 1 : 0;
 }
