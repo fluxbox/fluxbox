@@ -272,5 +272,30 @@ long long squareDistance(const Point &a, const Point &b) {
     return squareLength(b - a);
 }
 
+Size fitSize(const Size &box, const Size &s, bool grow) {
+
+    if (box.width <= 0 || box.height <= 0 || s.width <= 0 || s.height <= 0) {
+        return s;
+    }
+
+    const bool fits = s.width <= box.width && s.height <= box.height;
+    if (fits && !grow) {
+        return s;
+    }
+
+    // compare the aspect ratios: width / height against the box's
+    const long long wide = static_cast<long long>(s.width) * box.height;
+    const long long tall = static_cast<long long>(s.height) * box.width;
+    if (wide >= tall) {
+        return Size{ box.width, std::max(static_cast<int>(tall / s.width), 1) };
+    }
+    return Size{ std::max(static_cast<int>(wide / s.height), 1), box.height };
+}
+
+Rect centered(const Rect &area, const Size &s) {
+    const Point c = center(area);
+    return Rect{ c.x - s.width / 2, c.y - s.height / 2, s.width, s.height };
+}
+
 } // namespace Geometry
 } // namespace FbTk

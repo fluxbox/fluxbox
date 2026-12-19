@@ -572,7 +572,6 @@ int test_vec2() {
     return failed;
 }
 
-
 int test_size() {
 
     printf("testing FbTk::Geometry::Size\n");
@@ -615,6 +614,104 @@ int test_size() {
 }
 
 
+int test_fitSize() {
+
+    printf("testing FbTk::Geometry::fitSize()\n");
+
+    using FbTk::Geometry::Size;
+
+    struct _t {
+        const char *what;
+        Size box;
+        Size size;
+        bool grow;
+        Size truth;
+    };
+
+    const _t tests[] = {
+        { "smaller, no grow: kept", { 24, 24 }, { 6, 9 }, false, { 6, 9 } },
+        { "smaller, grow: fills the height",
+          { 24, 24 }, { 6, 9 }, true, { 16, 24 } },
+        { "same size", { 24, 24 }, { 24, 24 }, false, { 24, 24 } },
+        { "square into square, grow",
+          { 20, 20 }, { 16, 16 }, true, { 20, 20 } },
+        { "too tall: shrinks to the height",
+          { 24, 24 }, { 12, 40 }, false, { 7, 24 } },
+        { "too wide: shrinks to the width",
+          { 20, 20 }, { 32, 16 }, false, { 20, 10 } },
+        { "square into a wide box",
+          { 40, 20 }, { 64, 64 }, false, { 20, 20 } },
+        { "thin line keeps 1 pixel",
+          { 20, 20 }, { 100, 1 }, false, { 20, 1 } },
+        { "too wide by one pixel",
+          { 24, 24 }, { 25, 24 }, false, { 24, 23 } },
+        { "empty box: unchanged", { 0, 24 }, { 6, 9 }, true, { 6, 9 } },
+        { "empty size: unchanged", { 24, 24 }, { 0, 9 }, true, { 0, 9 } },
+    };
+
+    int failed = 0;
+    for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
+        const _t &t = tests[i];
+        const Size r = FbTk::Geometry::fitSize(t.box, t.size, t.grow);
+        const bool ok = r == t.truth;
+        printf("  %u: %s: %dx%d: %s\n", i, t.what,
+                r.width, r.height, ok ? "ok" : "failed");
+        if (!ok) {
+            ++failed;
+        }
+    }
+
+    printf("done.\n");
+
+    return failed;
+}
+
+
+int test_centered() {
+
+    printf("testing FbTk::Geometry::centered()\n");
+
+    typedef FbTk::Geometry::Rect R;
+    using FbTk::Geometry::Size;
+
+    struct _t {
+        const char *what;
+        R area;
+        Size size;
+        R truth;
+    };
+
+    const _t tests[] = {
+        { "smaller, odd height", { 0, 0, 24, 24 }, { 6, 9 }, { 9, 8, 6, 9 } },
+        { "same size", { 5, 5, 24, 24 }, { 24, 24 }, { 5, 5, 24, 24 } },
+        { "as high as the area", { 0, 0, 24, 24 }, { 7, 24 }, { 9, 0, 7, 24 } },
+        { "as wide as the area", { 0, 0, 20, 20 }, { 20, 10 }, { 0, 5, 20, 10 } },
+        { "area not at the origin",
+          { 100, 50, 40, 20 }, { 20, 20 }, { 110, 50, 20, 20 } },
+        { "larger than the area: sticks out on both sides",
+          { 10, 10, 20, 20 }, { 30, 40 }, { 5, 0, 30, 40 } },
+        { "empty size", { 0, 0, 24, 24 }, { 0, 0 }, { 12, 12, 0, 0 } },
+    };
+
+    int failed = 0;
+    for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
+        const _t &t = tests[i];
+        const R r = FbTk::Geometry::centered(t.area, t.size);
+        const bool ok = r.x == t.truth.x && r.y == t.truth.y &&
+                        r.width == t.truth.width && r.height == t.truth.height;
+        printf("  %u: %s: %d,%d %dx%d: %s\n", i, t.what,
+                r.x, r.y, r.width, r.height, ok ? "ok" : "failed");
+        if (!ok) {
+            ++failed;
+        }
+    }
+
+    printf("done.\n");
+
+    return failed;
+}
+
+
 int main(int argc, char **argv) {
 
     int failed = 0;
@@ -630,6 +727,8 @@ int main(int argc, char **argv) {
     failed += test_squareDistance();
     failed += test_vec2();
     failed += test_size();
+    failed += test_fitSize();
+    failed += test_centered();
 
     return failed ? 1 : 0;
 }
