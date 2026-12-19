@@ -27,6 +27,7 @@
 #include "App.hh"
 #include "StringUtil.hh"
 #include "Util.hh"
+#include "RectangleUtil.hh"
 
 #ifdef HAVE_CSTDIO
   #include <cstdio>
@@ -36,6 +37,27 @@
 #include <algorithm>
 
 namespace FbTk {
+
+namespace {
+
+// MenuItem centers a pixmap in a box of box x box pixels. Shrink a
+// pixmap that does not fit, keeping its aspect ratio; leave a smaller
+// one at its own size.
+void fitPixmap(PixmapWithMask &pm, int box) {
+    if (pm.pixmap().drawable() == 0) {
+        return;
+    }
+
+    const int w = static_cast<int>(pm.width());
+    const int h = static_cast<int>(pm.height());
+    const RectangleUtil::Rect area = { 0, 0, box, box };
+    const RectangleUtil::Rect fit = RectangleUtil::fitCentered(area, w, h, false);
+    if (fit.width != w || fit.height != h) {
+        pm.scale(fit.width, fit.height);
+    }
+}
+
+} // end anonymous namespace
 
 MenuTheme::MenuTheme(int screen_num):
     FbTk::Theme(screen_num), 
@@ -112,15 +134,15 @@ void MenuTheme::reconfigTheme() {
                                    title_font_h + pad);
     m_real_title_height = Util::clamp(m_real_title_height, 1, THEME_MAX_SIZE);
 
-    unsigned int item_pm_height = itemHeight();
+    const int item_pm_height = static_cast<int>(itemHeight());
 
-    m_bullet_pixmap->scale(item_pm_height, item_pm_height);
-    m_selected_pixmap->scale(item_pm_height, item_pm_height);
-    m_unselected_pixmap->scale(item_pm_height, item_pm_height);
+    fitPixmap(*m_bullet_pixmap, item_pm_height);
+    fitPixmap(*m_selected_pixmap, item_pm_height);
+    fitPixmap(*m_unselected_pixmap, item_pm_height);
 
-    m_hl_bullet_pixmap->scale(item_pm_height, item_pm_height);
-    m_hl_selected_pixmap->scale(item_pm_height, item_pm_height);
-    m_hl_unselected_pixmap->scale(item_pm_height, item_pm_height);
+    fitPixmap(*m_hl_bullet_pixmap, item_pm_height);
+    fitPixmap(*m_hl_selected_pixmap, item_pm_height);
+    fitPixmap(*m_hl_unselected_pixmap, item_pm_height);
 
     t_text_gc.setForeground(*t_text);
     f_text_gc.setForeground(*f_text);
