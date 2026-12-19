@@ -72,10 +72,15 @@ struct LoadThemeHelper {
     void operator ()(ThemeManager::ThemeList &tmlist) {
 
         STLUtil::forAll(tmlist, *this);
-        // send reconfiguration signal to theme and listeners
-        ThemeManager::ThemeList::iterator it = tmlist.begin();
+        ThemeManager::ThemeList::iterator it;
         ThemeManager::ThemeList::iterator it_end = tmlist.end();
-        for (; it != it_end; ++it) {
+        // derive the computed values (clamps, heights, scaled pixmaps)
+        // from the freshly loaded items, before anyone redraws with them
+        for (it = tmlist.begin(); it != it_end; ++it) {
+            (*it)->reconfigTheme();
+        }
+        // send reconfiguration signal to theme and listeners
+        for (it = tmlist.begin(); it != it_end; ++it) {
             (*it)->reconfigSig().emit();
         }
     }
