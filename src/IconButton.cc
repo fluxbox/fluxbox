@@ -32,6 +32,7 @@
 #include "FbTk/Command.hh"
 #include "FbTk/EventManager.hh"
 #include "FbTk/ImageControl.hh"
+#include "FbTk/RectangleUtil.hh"
 #include "FbTk/TextUtils.hh"
 
 #include <X11/Xutil.h>
@@ -228,8 +229,17 @@ void IconButton::refreshEverything(bool setup) {
         } else {
             m_icon_mask = 0;
         }
-        m_icon_pixmap.scaleWithMask(m_icon_mask,
-                                    m_icon_window.width(), m_icon_window.height());
+        // fill the square icon window, keeping the aspect ratio; the
+        // window keeps its size, so center the icon in a pixmap of it
+        const FbTk::RectangleUtil::Rect area = { 0, 0,
+                static_cast<int>(m_icon_window.width()),
+                static_cast<int>(m_icon_window.height()) };
+        const FbTk::RectangleUtil::Rect fit = FbTk::RectangleUtil::fitCentered(area,
+                static_cast<int>(m_icon_pixmap.width()),
+                static_cast<int>(m_icon_pixmap.height()), true);
+        m_icon_pixmap.scaleWithMask(m_icon_mask, fit.width, fit.height);
+        m_icon_pixmap.centerWithMask(m_icon_mask,
+                                     m_icon_window.width(), m_icon_window.height());
 
         m_icon_pixmap.rotate(orientation());
         if (m_icon_mask.drawable() != None) {

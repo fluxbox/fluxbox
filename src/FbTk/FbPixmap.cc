@@ -629,6 +629,39 @@ void FbPixmap::scaleWithMask(FbPixmap &mask,
     }
 }
 
+void FbPixmap::centerWithMask(FbPixmap &mask,
+                              unsigned int dest_width, unsigned int dest_height) {
+
+    if (drawable() == 0 || dest_width < width() || dest_height < height() ||
+        (dest_width == width() && dest_height == height())) {
+        return;
+    }
+
+    const int x = static_cast<int>(dest_width - width()) / 2;
+    const int y = static_cast<int>(dest_height - height()) / 2;
+
+    // the border stays undefined; the mask hides it
+    FbPixmap new_pm(drawable(), dest_width, dest_height, depth());
+    GContext gc(drawable());
+    new_pm.copyArea(drawable(), gc.gc(), 0, 0, x, y, width(), height());
+
+    FbPixmap new_mask(drawable(), dest_width, dest_height, 1);
+    GContext mask_gc(new_mask.drawable());
+    mask_gc.setForeground(0);
+    new_mask.fillRectangle(mask_gc.gc(), 0, 0, dest_width, dest_height);
+    if (mask.drawable() != 0 && mask.depth() == 1 &&
+        mask.width() == width() && mask.height() == height()) {
+        new_mask.copyArea(mask.drawable(), mask_gc.gc(), 0, 0, x, y,
+                          width(), height());
+    } else {
+        mask_gc.setForeground(1);
+        new_mask.fillRectangle(mask_gc.gc(), x, y, width(), height());
+    }
+
+    *this = new_pm.release();
+    mask = new_mask.release();
+}
+
 void FbPixmap::replaceWith(XImage *image) {
 
     FbPixmap new_pm(drawable(), image->width, image->height, depth());
