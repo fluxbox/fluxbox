@@ -60,6 +60,7 @@ WinButtonTheme::WinButtonTheme(int screen_num,
     m_frame_theme(frame_theme) {
 
     FbTk::ThemeManager::instance().loadTheme(*this);
+    reconfigTheme();
 }
 
 WinButtonTheme::~WinButtonTheme() {
