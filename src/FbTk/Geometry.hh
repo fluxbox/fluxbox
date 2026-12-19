@@ -228,6 +228,19 @@ long long cross(const Vec2 &a, const Vec2 &b);
  */
 long long squareDistance(const Point &a, const Point &b);
 
+/*
+ * The size 's' takes to fit into 'box' with its aspect ratio kept, e.g. an
+ * icon scaled for the space reserved for it. A side never shrinks below 1.
+ * @param box - the space to fit into
+ * @param s - the size to fit; a larger one shrinks
+ * @param grow - whether a smaller one grows to fill 'box', else it is kept
+ * @returns the fitted size; 's' unchanged if 'box' or 's' is empty
+ */
+Size fitSize(const Size &box, const Size &s, bool grow);
+
+/// A rectangle of size 's' which shares its center() with 'area'.
+Rect centered(const Rect &area, const Size &s);
+
 } // namespace Geometry
 } // namespace FbTk
 
