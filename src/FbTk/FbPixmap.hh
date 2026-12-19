@@ -54,6 +54,9 @@ public:
     /// scales the pixmap and its 1 bit shape mask in one go, so both
     /// stay aligned and only opaque pixels give the shrunk colors
     void scaleWithMask(FbPixmap &mask, unsigned int width, unsigned int height);
+    /// puts the pixmap centered into a larger one of width x height; the
+    /// 1 bit shape mask (made if there is none) hides the added border
+    void centerWithMask(FbPixmap &mask, unsigned int width, unsigned int height);
     void resize(unsigned int width, unsigned int height);
     /// tiles the pixmap to specified size
     void tile(unsigned int width, unsigned int height);
