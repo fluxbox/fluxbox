@@ -25,6 +25,7 @@
 #include "Transparent.hh"
 #include "FbWindow.hh"
 #include "TextUtils.hh"
+#include "Geometry.hh"
 
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
@@ -627,6 +628,42 @@ void FbPixmap::scaleWithMask(FbPixmap &mask,
             XDestroyImage(images[i]);
         }
     }
+}
+
+void FbPixmap::centerWithMask(FbPixmap &mask,
+                              unsigned int dest_width, unsigned int dest_height) {
+
+    if (drawable() == 0 || dest_width < width() || dest_height < height() ||
+        (dest_width == width() && dest_height == height())) {
+        return;
+    }
+
+    const Geometry::Rect area = { 0, 0, static_cast<int>(dest_width),
+                                  static_cast<int>(dest_height) };
+    const Geometry::Rect pos = Geometry::centered(area, Geometry::size(*this));
+    const int x = pos.x;
+    const int y = pos.y;
+
+    // the border stays undefined; the mask hides it
+    FbPixmap new_pm(drawable(), dest_width, dest_height, depth());
+    GContext gc(drawable());
+    new_pm.copyArea(drawable(), gc.gc(), 0, 0, x, y, width(), height());
+
+    FbPixmap new_mask(drawable(), dest_width, dest_height, 1);
+    GContext mask_gc(new_mask.drawable());
+    mask_gc.setForeground(0);
+    new_mask.fillRectangle(mask_gc.gc(), 0, 0, dest_width, dest_height);
+    if (mask.drawable() != 0 && mask.depth() == 1 &&
+        mask.width() == width() && mask.height() == height()) {
+        new_mask.copyArea(mask.drawable(), mask_gc.gc(), 0, 0, x, y,
+                          width(), height());
+    } else {
+        mask_gc.setForeground(1);
+        new_mask.fillRectangle(mask_gc.gc(), x, y, width(), height());
+    }
+
+    *this = new_pm.release();
+    mask = new_mask.release();
 }
 
 void FbPixmap::replaceWith(XImage *image) {
