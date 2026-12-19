@@ -112,15 +112,17 @@ void MenuTheme::reconfigTheme() {
                                    title_font_h + pad);
     m_real_title_height = Util::clamp(m_real_title_height, 1, THEME_MAX_SIZE);
 
-    unsigned int item_pm_height = itemHeight();
+    const int item_pm_height = static_cast<int>(itemHeight());
 
-    m_bullet_pixmap->scale(item_pm_height, item_pm_height);
-    m_selected_pixmap->scale(item_pm_height, item_pm_height);
-    m_unselected_pixmap->scale(item_pm_height, item_pm_height);
+    // MenuItem centers these in a box of the item height; shrink a
+    // pixmap that does not fit, leave a smaller one at its own size
+    m_bullet_pixmap->fitInto(item_pm_height, false);
+    m_selected_pixmap->fitInto(item_pm_height, false);
+    m_unselected_pixmap->fitInto(item_pm_height, false);
 
-    m_hl_bullet_pixmap->scale(item_pm_height, item_pm_height);
-    m_hl_selected_pixmap->scale(item_pm_height, item_pm_height);
-    m_hl_unselected_pixmap->scale(item_pm_height, item_pm_height);
+    m_hl_bullet_pixmap->fitInto(item_pm_height, false);
+    m_hl_selected_pixmap->fitInto(item_pm_height, false);
+    m_hl_unselected_pixmap->fitInto(item_pm_height, false);
 
     t_text_gc.setForeground(*t_text);
     f_text_gc.setForeground(*f_text);
