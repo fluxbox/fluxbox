@@ -28,6 +28,7 @@
 #include "GContext.hh"
 #include "PixmapWithMask.hh"
 #include "StringUtil.hh"
+#include "Geometry.hh"
 // the menu item headers' inline code needs Menu and Accessor complete: keep last
 #include "Accessor.hh"
 #include "IntMenuItem.hh"
@@ -35,6 +36,7 @@
 #include "RadioMenuItem.hh"
 
 #include <X11/keysym.h>
+#include <algorithm>
 
 
 namespace FbTk {
@@ -198,24 +200,20 @@ void MenuItem::draw(FbDrawable &draw,
     // Icon
     //
     if (draw_background) {
-        if (icon() != 0) {
-            // copy pixmap, so we don't resize the original
-            FbPixmap tmp_pixmap, tmp_mask;
-            tmp_pixmap.copy(icon()->pixmap());
-            tmp_mask.copy(icon()->mask());
-
-            // scale pixmap to right size
-            if ((h - (2*bevel)) != static_cast<int>(tmp_pixmap.height())) {
-                int scale_size = h - 2*bevel;
-                if (scale_size > 0) {
-                    tmp_pixmap.scaleWithMask(tmp_mask, scale_size, scale_size);
-                }
-            }
+        const int box = h - 2*bevel;
+        const PixmapWithMask *scaled = scaledIcon(box);
+        if (scaled != 0) {
+            const FbPixmap &tmp_pixmap = scaled->pixmap();
+            const FbPixmap &tmp_mask = scaled->mask();
 
             if (tmp_pixmap.drawable() != 0) {
                 GC gc = theme->frameTextGC().gc();
-                int icon_x = x + bevel;
-                int icon_y = y + bevel;
+                // center the icon in its box
+                const Geometry::Rect area = { x + bevel, y + bevel, box, box };
+                const Geometry::Rect pos = Geometry::centered(area,
+                        Geometry::size(tmp_pixmap));
+                const int icon_x = pos.x;
+                const int icon_y = pos.y;
                 // enable clip mask
                 XSetClipMask(disp, gc, tmp_mask.drawable());
                 XSetClipOrigin(disp, gc, icon_x, icon_y);
@@ -418,7 +416,42 @@ void MenuItem::draw(FbDrawable &draw,
 
 }
 
+const PixmapWithMask *MenuItem::scaledIcon(int box) const {
+    const PixmapWithMask *src = icon();
+    if (src == 0) {
+        m_scaled_icon.reset(0);
+        return 0;
+    }
+
+    ScaledIcon *c = m_scaled_icon.get();
+    if (c != 0 && c->box == box &&
+        c->src_pixmap == src->pixmap().drawable() &&
+        c->src_mask == src->mask().drawable() &&
+        c->src_width == src->width() && c->src_height == src->height()) {
+        return &c->pixmap;
+    }
+
+    if (c == 0) {
+        c = new ScaledIcon;
+        m_scaled_icon.reset(c);
+    }
+    c->src_pixmap = src->pixmap().drawable();
+    c->src_mask = src->mask().drawable();
+    c->src_width = src->width();
+    c->src_height = src->height();
+    c->box = box;
+
+    // copy, so we don't resize the original
+    c->pixmap.pixmap().copy(src->pixmap());
+    c->pixmap.mask().copy(src->mask());
+
+    // fill a square box of the item height minus the bevels
+    c->pixmap.fitInto(box, true);
+    return &c->pixmap;
+}
+
 void MenuItem::setIcon(const std::string &filename, int screen_num) {
+    m_scaled_icon.reset(0);
     if (filename.empty()) {
         m_icon.reset(0);
         return;
@@ -449,6 +482,7 @@ unsigned int MenuItem::width(const FbTk::ThemeProxy<MenuTheme> &theme) const {
 }
 
 void MenuItem::updateTheme(const FbTk::ThemeProxy<MenuTheme> &theme) {
+    m_scaled_icon.reset(0);
     if (m_icon.get() == 0)
         return;
 
