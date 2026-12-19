@@ -28,6 +28,7 @@
 
 #include "AtomHandler.hh"
 #include "ClientPattern.hh"
+#include "FbTk/StringSeq.hh"
 
 
 #include <map>
@@ -99,7 +100,7 @@ public:
     typedef std::map<WinClient *, Application *> Clients;
 
     // we have to remember any startups we did so that they are saved again
-    typedef std::list<std::string> Startups;
+    typedef FbTk::StringSeq Startups;
 
     Remember();
     ~Remember();

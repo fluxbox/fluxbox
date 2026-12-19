@@ -20,10 +20,10 @@
 // DEALINGS IN THE SOFTWARE.
 
 #include "FbTk/StringUtil.hh"
+#include "FbTk/StringSeq.hh"
 
 #include <cstring>
 #include <cstdlib>
-#include <vector>
 #include <iostream>
 #include <memory>
 
@@ -31,10 +31,10 @@ using namespace std;
 using namespace FbTk;
 
 void testStringtok() {
-    vector<string> ls;
+    FbTk::StringSeq ls;
     StringUtil::stringtok(ls, "   arg1   arg2   \targ3\n  arg4 arg5\t\t\t\targ6\n\n \n\n \t\t\narg7");
     cerr<<"Size:  "<<ls.size()<<". Should be: 7."<<endl;
-    for (vector<string>::const_iterator i = ls.begin();
+    for (FbTk::StringSeq::const_iterator i = ls.begin();
          i != ls.end(); ++i) {
         cerr << ':' << (*i) << ":\n";
     }
@@ -100,6 +100,91 @@ void testShellQuote() {
     }
 }
 
+int testNaturalCompare() {
+    struct {
+        const char *a;
+        const char *b;
+        int truth;
+    } tests[] = {
+        { "DP-2",     "DP-10",   -1 },
+        { "DP-10",    "DP-2",     1 },
+        { "DP-2",     "DP-2",     0 },
+        { "DP-2",     "eDP-1",   -1 },
+        { "DP-10",    "eDP-1",   -1 },
+        { "DP-1",     "DP-1-1",  -1 },
+        { "DP-1-2",   "DP-1-10", -1 },
+        { "DP-02",    "DP-2",    -1 }, // equal numbers: byte-wise
+        { "DP-2",     "DP-02",    1 },
+        { "HDMI-A-1", "DP-1",     1 },
+        { "",         "DP-1",    -1 },
+        { "style2",   "style10", -1 },
+    };
+    int failed = 0;
+    for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); ++i) {
+        int r = StringUtil::naturalCompare(tests[i].a, tests[i].b);
+        r = r < 0 ? -1 : (r > 0 ? 1 : 0);
+        cerr<<"test"<<i + 1<<" ";
+        if (r == tests[i].truth) {
+            cerr<<"ok."<<endl;
+        } else {
+            cerr<<"failed: '"<<tests[i].a<<"' <=> '"<<tests[i].b
+                <<"' = "<<r<<", expected "<<tests[i].truth<<endl;
+            ++failed;
+        }
+    }
+    return failed;
+}
+
+int testExtractNumber() {
+    int failed = 0;
+
+    // ok: did extractNumber() succeed, value: the expected result if so
+    struct { const char *in; int ok; int value; } ints[] = {
+        { "10",          1, 10 },
+        { " 12",         1, 12 },
+        { "-1",          1, -1 },
+        { "010",         1, 10 },  // decimal, not octal
+        { "08",          1, 8 },
+        { "0x10",        1, 16 },
+        { "0XfF",        1, 255 },
+        { "-0x10",       1, -16 },
+        { "2147483647",  1, 2147483647 },
+        { "-2147483648", 1, -2147483647 - 1 },
+        { "2147483648",  0, 0 },   // doesn't fit into an int
+        { "4294967297",  0, 0 },   // would wrap to 1
+        { "abc",         0, 0 },
+        { "",            0, 0 },
+    };
+    for (size_t i = 0; i < sizeof(ints) / sizeof(ints[0]); ++i) {
+        int v = 0;
+        const int ok = StringUtil::extractNumber(ints[i].in, v);
+        if (ok != ints[i].ok || (ok && v != ints[i].value)) {
+            cerr<<"failed: int '"<<ints[i].in<<"' -> "<<ok<<", "<<v<<endl;
+            ++failed;
+        }
+    }
+
+    struct { const char *in; int ok; unsigned int value; } uints[] = {
+        { "10",          1, 10u },
+        { "0xf3",        1, 0xf3u },  // keycodes
+        { "4294967295",  1, 4294967295u },
+        { "4294967296",  0, 0u },     // doesn't fit into an unsigned int
+        { "-1",          0, 0u },     // would wrap to 4294967295
+        { " -1",         0, 0u },
+    };
+    for (size_t i = 0; i < sizeof(uints) / sizeof(uints[0]); ++i) {
+        unsigned int v = 0;
+        const int ok = StringUtil::extractNumber(uints[i].in, v);
+        if (ok != uints[i].ok || (ok && v != uints[i].value)) {
+            cerr<<"failed: unsigned '"<<uints[i].in<<"' -> "<<ok<<", "<<v<<endl;
+            ++failed;
+        }
+    }
+
+    cerr<<(failed ? "some failed." : "all ok.")<<endl;
+    return failed;
+}
+
 void showError(int line, int pos, string& instr) {
 
     cerr<<"Error on line: "<<line<<endl;
@@ -116,7 +201,7 @@ void showError(int line, int pos, string& instr) {
 
 void testGetStringBetween() {
     string out;
-    vector<string> stringlist;
+    FbTk::StringSeq stringlist;
     stringlist.push_back(" \t\t\t   \t[(in \\)\t haha )]  \t\t ");
     stringlist.push_back("(in\\)) {_  _  my_ _}");
     stringlist.push_back("(in) {_  _  my_ _}");
@@ -168,4 +253,9 @@ int main() {
     testStrcasestr();
     cerr<<"Testing shellQuote."<<endl;
     testShellQuote();
+    cerr<<"Testing naturalCompare."<<endl;
+    int failed = testNaturalCompare();
+    cerr<<"Testing extractNumber."<<endl;
+    failed += testExtractNumber();
+    return failed ? 1 : 0;
 }

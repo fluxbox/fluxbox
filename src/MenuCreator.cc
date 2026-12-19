@@ -49,6 +49,7 @@
 #include "FbTk/MacroCommand.hh"
 #include "FbTk/SimpleCommand.hh"
 #include "FbTk/StringUtil.hh"
+#include "FbTk/StringSeq.hh"
 #include "FbTk/FileUtil.hh"
 #include "FbTk/MenuSeparator.hh"
 #include "FbTk/Transparent.hh"
@@ -63,7 +64,6 @@
 using std::cerr;
 using std::endl;
 using std::string;
-using std::vector;
 using std::list;
 using std::less;
 using FbTk::AutoReloadHelper;
@@ -72,12 +72,12 @@ namespace {
 
 FbTk::StringConvertor s_stringconvertor(FbTk::StringConvertor::ToFbString);
 
-list<string> s_encoding_stack;
+FbTk::StringSeq s_encoding_stack;
 list<size_t> s_stacksize_stack;
 
 // folder of each menu file being parsed (innermost last); "" for menus
 // without a file (eg, the builtin ones)
-list<string> s_dir_stack;
+FbTk::StringSeq s_dir_stack;
 
 
 
@@ -164,8 +164,8 @@ void endEncoding() {
     s_encoding_stack.pop_back();
     s_stringconvertor.reset();
 
-    list<string>::reverse_iterator it = s_encoding_stack.rbegin();
-    list<string>::reverse_iterator it_end = s_encoding_stack.rend();
+    FbTk::StringSeq::reverse_iterator it = s_encoding_stack.rbegin();
+    FbTk::StringSeq::reverse_iterator it_end = s_encoding_stack.rend();
     while (it != it_end && !s_stringconvertor.setSource(*it))
         ++it;
 
@@ -258,7 +258,7 @@ void createStyleMenu(FbTk::Menu &parent, const string &label,
 
     // create a vector of all the filenames in the directory
     // add sort it
-    vector<string> filelist(dir.entries());
+    FbTk::StringSeq filelist(dir.entries());
     for (size_t file_index = 0; file_index < dir.entries(); ++file_index)
         filelist[file_index] = dir.readFilename();
 
@@ -298,7 +298,7 @@ void createRootCmdMenu(FbTk::Menu &parent, const string &label,
 
     // create a vector of all the filenames in the directory
     // add sort it
-    vector<string> filelist(dir.entries());
+    FbTk::StringSeq filelist(dir.entries());
     for (size_t file_index = 0; file_index < dir.entries(); ++file_index)
         filelist[file_index] = dir.readFilename();
 
@@ -425,7 +425,7 @@ void translateMenuItem(FbTk::Parser &parse, ParseItem &pitem,
             // inject every file in this directory into the current menu
             FbTk::Directory dir(newfile.c_str());
 
-            vector<string> filelist(dir.entries());
+            FbTk::StringSeq filelist(dir.entries());
             for (size_t file_index = 0; file_index < dir.entries(); ++file_index)
                 filelist[file_index] = dir.readFilename();
             sort(filelist.begin(), filelist.end(), less<string>());

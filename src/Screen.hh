@@ -33,6 +33,7 @@
 #include "TooltipWindow.hh"
 #include "ScreenResource.hh"
 
+#include "FbTk/StringSeq.hh"
 #include "FbTk/MenuTheme.hh"
 #include "FbTk/EventHandler.hh"
 #include "FbTk/Resource.hh"
@@ -83,7 +84,6 @@ class BScreen: public FbTk::EventHandler, private FbTk::NotCopyable {
 public:
     typedef std::list<FluxboxWindow *> Icons;
     typedef std::vector<Workspace *> Workspaces;
-    typedef std::vector<std::string> WorkspaceNames;
 
     BScreen(FbTk::ResourceManager &rm,
             const std::string &screenname, const std::string &altscreenname,
@@ -196,7 +196,7 @@ public:
 
     const Workspaces &getWorkspacesList() const { return m_workspaces_list; }
     Workspaces &getWorkspacesList() { return m_workspaces_list; }
-    const WorkspaceNames &getWorkspaceNames() const { return m_workspace_names; }
+    const FbTk::StringSeq &getWorkspaceNames() const { return m_workspace_names; }
     /**
        @name Screen signals
     */
@@ -409,6 +409,8 @@ public:
 
     void initXinerama();
     void clearXinerama();
+    /// fill in the RandR output names shown on each xinerama head
+    void updateHeadNames();
     void clearHeads();
     /// clean up xinerama
 
@@ -443,6 +445,20 @@ public:
      */
     bool getHeadsArea(int top, int bottom, int left, int right,
                       int &x, int &y, int &w, int &h) const;
+
+    /**
+     * Resolve the value of an "onhead" resource: "all" or "0" for the
+     * whole screen, else a head number or a RandR output name, falling
+     * back to the next name (see HeadSelector::resolve()).
+     * @param fallback used for an empty value or without heads
+     * @return 0 for the whole screen, else the 1-based head number
+     */
+    int resolveHead(const std::string &value, int fallback) const;
+    /// @return true if the "onhead" value names a head that isn't there
+    ///         (resolveHead() falls back to another one)
+    bool isHeadMissing(const std::string &value) const;
+    /// @return the RandR names of a 1-based head; empty if it has none
+    const FbTk::StringSeq &headNames(int head) const;
 
     ///  @return the new (x,y) for a rectangle fitted on a head
     std::pair<int,int> clampToHead(int head, int x, int y, int w, int h) const;
@@ -540,7 +556,7 @@ private:
     Workspace *m_current_workspace;
     Workspace *m_former_workspace;
 
-    WorkspaceNames m_workspace_names;
+    FbTk::StringSeq m_workspace_names;
     Workspaces m_workspaces_list;
 
     std::unique_ptr<FbWinFrameTheme> m_focused_windowtheme,
@@ -577,13 +593,15 @@ private:
     // Xinerama related private data
     struct XineramaHeadInfo {
         int _x, _y, _width, _height;
+        FbTk::StringSeq names; ///< RandR outputs shown here
         int x() const { return _x; }
         int y() const { return _y; }
         int width() const { return _width; }
         int height() const { return _height; }
         bool operator==(const XineramaHeadInfo &o) const {
             return _x == o._x && _y == o._y &&
-                   _width == o._width && _height == o._height;
+                   _width == o._width && _height == o._height &&
+                   names == o.names;
         }
     };
     struct {

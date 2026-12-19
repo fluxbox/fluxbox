@@ -23,6 +23,7 @@
 #define SYSTEMTRAY_HH
 
 
+#include "FbTk/StringSeq.hh"
 #include "FbTk/FbWindow.hh"
 #include "FbTk/EventHandler.hh"
 #include "FbTk/Signal.hh"
@@ -121,7 +122,7 @@ private:
     // resources
     FbTk::Resource<std::string> m_rc_systray_pinleft;
     FbTk::Resource<std::string> m_rc_systray_pinright;
-    std::vector<std::string> m_pinleft, m_pinright;
+    FbTk::StringSeq m_pinleft, m_pinright;
 };
 
 #endif // SYSTEMTRAY_HH

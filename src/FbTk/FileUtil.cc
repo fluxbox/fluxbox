@@ -21,13 +21,13 @@
 
 #include "FileUtil.hh"
 #include "StringUtil.hh"
+#include "StringSeq.hh"
 
 #include <sys/stat.h>
 #include <unistd.h>
 
 #include <iostream>
 #include <fstream>
-#include <vector>
 #include <cstdlib>
 
 using std::ifstream;
@@ -81,7 +81,7 @@ bool FileUtil::isInPath(const std::string &name) {
     if (path == 0)
         return false;
 
-    std::vector<std::string> dirs;
+    FbTk::StringSeq dirs;
     StringUtil::stringtok(dirs, path, ":");
     for (size_t i = 0; i < dirs.size(); ++i) {
         std::string file = dirs[i] + "/" + name;

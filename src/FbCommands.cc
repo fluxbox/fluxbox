@@ -184,7 +184,7 @@ int ExecuteCmd::run() {
 #endif
 }
 
-int spawn(const std::vector<std::string> &args, int screen_num) {
+int spawn(const FbTk::StringSeq &args, int screen_num) {
     if (args.empty())
         return -1;
 

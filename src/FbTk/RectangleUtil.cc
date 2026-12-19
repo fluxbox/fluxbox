@@ -211,5 +211,10 @@ Rect boundingRectangle(const std::vector<Rect> &rects) {
     return Rect{ x1, y1, x2 - x1, y2 - y1 };
 }
 
+bool equalRectangles(const Rect &a, const Rect &b) {
+    return a.x == b.x && a.y == b.y &&
+           a.width == b.width && a.height == b.height;
+}
+
 } // namespace RectangleUtil
 } // namespace FbTk

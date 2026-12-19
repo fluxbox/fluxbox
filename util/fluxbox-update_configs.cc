@@ -22,6 +22,7 @@
 #include "../src/FbTk/I18n.hh"
 #include "../src/FbTk/Resource.hh"
 #include "../src/FbTk/StringUtil.hh"
+#include "../src/FbTk/StringSeq.hh"
 #include "../src/FbTk/FileUtil.hh"
 
 #include "../src/defaults.hh"
@@ -38,7 +39,6 @@
 #include <cstring>
 #include <set>
 #include <map>
-#include <list>
 
 using std::cout;
 using std::cerr;
@@ -48,7 +48,6 @@ using std::ifstream;
 using std::ofstream;
 using std::set;
 using std::map;
-using std::list;
 using std::exit;
 
 string read_file(const string& filename);
@@ -111,19 +110,19 @@ void update_move_groups_entries_to_apps_file(FbTk::ResourceManager& rm,
     string whole_appsfile = read_file(appsfilename);
     string new_appsfile = "";
 
-    list<string> lines;
+    FbTk::StringSeq lines;
     FbTk::StringUtil::stringtok(lines, whole_groupfile, "\n");
 
-    list<string>::iterator line_it = lines.begin();
-    list<string>::iterator line_it_end = lines.end();
+    FbTk::StringSeq::iterator line_it = lines.begin();
+    FbTk::StringSeq::iterator line_it_end = lines.end();
     for (; line_it != line_it_end; ++line_it) {
         new_appsfile += "[group] (workspace=[current])\n";
 
-        list<string> apps;
+        FbTk::StringSeq apps;
         FbTk::StringUtil::stringtok(apps, *line_it);
 
-        list<string>::iterator it = apps.begin();
-        list<string>::iterator it_end = apps.end();
+        FbTk::StringSeq::iterator it = apps.begin();
+        FbTk::StringSeq::iterator it_end = apps.end();
         for (; it != it_end; ++it) {
             new_appsfile += " [app] (name=";
             new_appsfile += *it;

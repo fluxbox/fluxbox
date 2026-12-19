@@ -21,6 +21,7 @@
 
 #include "Image.hh"
 #include "StringUtil.hh"
+#include "StringSeq.hh"
 #include "FileUtil.hh"
 
 #ifdef HAVE_XPM
@@ -31,21 +32,19 @@
 #include "ImageImlib2.hh"
 #endif // HAVE_IMLIB2
 
-#include <list>
+#include <algorithm>
 #include <set>
 
 using std::string;
-using std::list;
 using std::set;
 
 
 namespace {
 
 typedef std::map<std::string, FbTk::ImageBase *> ImageMap;
-typedef std::list<std::string> StringList;
 
 ImageMap s_image_map;
-StringList s_search_paths;
+FbTk::StringSeq s_search_paths;
 
 #ifdef HAVE_IMLIB2
 FbTk::ImageImlib2 imlib2_loader;
@@ -84,8 +83,8 @@ string Image::locateFile(const string &filename) {
     if (FileUtil::isRegularFile(path.c_str()))
         return path;
     string base = StringUtil::basename(filename);
-    StringList::iterator it = s_search_paths.begin();
-    StringList::iterator it_end = s_search_paths.end();
+    FbTk::StringSeq::iterator it = s_search_paths.begin();
+    FbTk::StringSeq::iterator it_end = s_search_paths.end();
     for (; it != it_end; ++it) {
         path = StringUtil::expandFilename(*it) + "/" + base;
         if (FileUtil::isRegularFile(path.c_str()))
@@ -115,7 +114,7 @@ void Image::remove(ImageBase &base) {
     // find and remove all referenses to base
     ImageMap::iterator it = s_image_map.begin();
     ImageMap::iterator it_end = s_image_map.end();
-    list<string> remove_list;
+    FbTk::StringSeq remove_list;
     for (; it != it_end; ++it) {
         if (it->second == &base)
             remove_list.push_back(it->first);
@@ -132,7 +131,9 @@ void Image::addSearchPath(const string &search_path) {
 }
 
 void Image::removeSearchPath(const string &search_path) {
-    s_search_paths.remove(search_path);
+    s_search_paths.erase(std::remove(s_search_paths.begin(), s_search_paths.end(),
+                                     search_path),
+                         s_search_paths.end());
 }
 
 void Image::removeAllSearchPaths() {

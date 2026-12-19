@@ -42,6 +42,7 @@
 #include "FbTk/EventHandler.hh"
 #include "FbTk/FbWindow.hh"
 #include "FbTk/Signal.hh"
+#include "FbTk/StringSeq.hh"
 
 #include <memory>
 
@@ -88,7 +89,8 @@ public:
 
     void moveToLayer(int layernum);
 
-    void saveOnHead(int head);
+    /// set the onhead resource: a head number, output name or "0"
+    void saveOnHead(const std::string &value);
 
     /**
        @name eventhandlers
@@ -133,7 +135,10 @@ public:
     FbTk::ThemeProxy<ToolbarTheme> &theme() { return m_theme; }
     bool isVertical() const;
 
-    int getOnHead() const { return *m_rc_on_head; }
+    /// @return the head the value of the onhead resource resolves to
+    int getOnHead() const;
+    /// @return the onhead resource as configured
+    const std::string &onHeadValue() const { return *m_rc_on_head; }
 
     unsigned char alpha() const { return *m_rc_alpha; }
 private:
@@ -193,13 +198,12 @@ private:
     FbTk::Resource<int> m_rc_width_percent;
     FbTk::Resource<int> m_rc_alpha;
     FbTk::Resource<class ResourceLayer> m_rc_layernum;
-    FbTk::Resource<int> m_rc_on_head;
+    FbTk::Resource<std::string> m_rc_on_head;
     FbTk::Resource<Placement> m_rc_placement;
     FbTk::Resource<int> m_rc_height;
     FbTk::Resource<std::string> m_rc_tools;
     std::unique_ptr<FbTk::Shape> m_shape;
-    typedef std::list<std::string> StringList;
-    StringList m_tools;
+    FbTk::StringSeq m_tools;
 
     bool m_resize_lock; ///< to lock rearrangeItems or not
     FbTk::SignalTracker m_signal_tracker;

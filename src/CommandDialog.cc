@@ -24,6 +24,7 @@
 
 #include "FbTk/CommandParser.hh"
 #include "FbTk/StringUtil.hh"
+#include "FbTk/StringSeq.hh"
 #include "FbTk/App.hh"
 
 #include <X11/Xutil.h>
@@ -31,10 +32,8 @@
 #include <algorithm>
 #include <memory>
 #include <stdexcept>
-#include <vector>
 
 using std::string;
-using std::vector;
 using std::less;
 using std::out_of_range;
 
@@ -70,7 +69,7 @@ void CommandDialog::tabComplete() {
 
         FbTk::CommandParser<void>::CreatorMap::const_iterator it = FbTk::CommandParser<void>::instance().creatorMap().begin();
         const FbTk::CommandParser<void>::CreatorMap::const_iterator it_end = FbTk::CommandParser<void>::instance().creatorMap().end();
-        vector<string> matches;
+        FbTk::StringSeq matches;
         for (; it != it_end; ++it) {
             if ((*it).first.find(prefix) == 0) {
                 matches.push_back((*it).first);

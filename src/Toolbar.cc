@@ -68,7 +68,6 @@
 
 using std::string;
 using std::pair;
-using std::list;
 
 using FbTk::STLUtil::forAll;
 
@@ -208,7 +207,7 @@ Toolbar::Toolbar(BScreen &scrn, FbTk::Layer &layer, size_t width):
                        scrn.name() + ".toolbar.alpha", scrn.altName() + ".Toolbar.Alpha"),
     m_rc_layernum(scrn.resourceManager(), ResourceLayer(ResourceLayer::DOCK),
                   scrn.name() + ".toolbar.layer", scrn.altName() + ".Toolbar.Layer"),
-    m_rc_on_head(scrn.resourceManager(), 1,
+    m_rc_on_head(scrn.resourceManager(), "1",
                  scrn.name() + ".toolbar.onhead", scrn.altName() + ".Toolbar.onHead"),
     m_rc_placement(scrn.resourceManager(), Toolbar::BOTTOMCENTER,
                    scrn.name() + ".toolbar.placement", scrn.altName() + ".Toolbar.Placement"),
@@ -397,7 +396,7 @@ void Toolbar::reconfigure() {
 
     bool need_update = false;
     // parse and transform to lower case
-    list<string> tools;
+    FbTk::StringSeq tools;
     FbTk::StringUtil::stringtok(tools, *m_rc_tools, ", ");
     transform(tools.begin(),
               tools.end(),
@@ -405,9 +404,9 @@ void Toolbar::reconfigure() {
               FbTk::StringUtil::toLower);
 
     if (!tools.empty() && tools.size() == m_tools.size()) {
-        StringList::const_iterator tool_it = tools.begin();
-        StringList::const_iterator current_tool_it = m_tools.begin();
-        StringList::const_iterator tool_it_end = tools.end();
+        FbTk::StringSeq::const_iterator tool_it = tools.begin();
+        FbTk::StringSeq::const_iterator current_tool_it = m_tools.begin();
+        FbTk::StringSeq::const_iterator tool_it_end = tools.end();
         for (; tool_it != tool_it_end; ++tool_it, ++current_tool_it) {
             if (*current_tool_it != *tool_it)
                 break;
@@ -432,8 +431,8 @@ void Toolbar::reconfigure() {
         if (!m_tools.empty()) {
 
             // create items
-            StringList::const_iterator item_it = m_tools.begin();
-            StringList::const_iterator item_it_end = m_tools.end();
+            FbTk::StringSeq::const_iterator item_it = m_tools.begin();
+            FbTk::StringSeq::const_iterator item_it_end = m_tools.end();
             for (; item_it != item_it_end; ++item_it) {
                 ToolbarItem *item = m_tool_factory.create(*item_it, frame.window, *this);
                 if (item == 0)
@@ -637,7 +636,7 @@ void Toolbar::setPlacement(Toolbar::Placement where) {
     int head_h = screen().height();
 
     if (screen().hasXinerama()) {
-        int head = *m_rc_on_head;
+        int head = getOnHead();
         head_x = screen().getHeadX(head);
         head_y = screen().getHeadY(head);
         head_w = screen().getHeadWidth(head);
@@ -896,8 +895,12 @@ void Toolbar::setupMenus(bool skip_new_placement) {
     menu().updateMenu();
 }
 
-void Toolbar::saveOnHead(int head) {
-    m_rc_on_head = head;
+int Toolbar::getOnHead() const {
+    return screen().resolveHead(*m_rc_on_head, 1);
+}
+
+void Toolbar::saveOnHead(const std::string &value) {
+    m_rc_on_head = value;
     reconfigure();
 }
 

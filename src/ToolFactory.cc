@@ -38,6 +38,7 @@
 
 #include "FbTk/CommandParser.hh"
 #include "FbTk/Resource.hh"
+#include "FbTk/StringSeq.hh"
 #include "Screen.hh"
 #include "ScreenPlacement.hh"
 #include "Toolbar.hh"
@@ -128,9 +129,9 @@ ToolbarItem *ToolFactory::create(const std::string &name, const FbTk::FbWindow &
                               (m_screen.resourceManager(), "",
                                m_screen.name() + ".toolbar." + name + ".commands",
                                m_screen.altName() + ".Toolbar." + name + ".Commands");
-        std::list<std::string> commands;
+        FbTk::StringSeq commands;
         FbTk::StringUtil::stringtok(commands, cmd_str, ":");
-        std::list<std::string>::iterator it = commands.begin();
+        FbTk::StringSeq::iterator it = commands.begin();
         int i = 1;
         for (; it != commands.end(); ++it, ++i) {
             std::string cmd_str = *it;

@@ -26,8 +26,7 @@
 #include "fluxbox.hh"
 
 #include "FbTk/StringUtil.hh"
-
-#include <vector>
+#include "FbTk/StringSeq.hh"
 
 RootCmdMenuItem::RootCmdMenuItem(const FbTk::FbString &label,
                              const std::string &filename,
@@ -38,7 +37,7 @@ RootCmdMenuItem::RootCmdMenuItem(const FbTk::FbString &label,
     std::string fbsetbg = realProgramName("fbsetbg");
     FbTk::Command<void> *setwp = 0;
     if (cmd.empty() || cmd == fbsetbg) {
-        std::vector<std::string> args;
+        FbTk::StringSeq args;
         args.push_back(fbsetbg);
         args.push_back(m_filename);
         setwp = new FbCommands::SpawnCmd(args);

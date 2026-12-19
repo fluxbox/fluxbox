@@ -139,6 +139,13 @@ Rect gridCell(const Rect &area, unsigned int rows, unsigned int cols,
  */
 Rect boundingRectangle(const std::vector<Rect> &rects);
 
+/*
+ * Determines if rectangle 'a' equals rectangle 'b', e.g. two heads
+ * showing mirrored monitors.
+ * @returns true if x, y, width and height are equal
+ */
+bool equalRectangles(const Rect &a, const Rect &b);
+
 } // namespace RectangleUtil
 } // namespace FbTk
 

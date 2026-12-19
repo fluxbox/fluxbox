@@ -22,6 +22,7 @@
 #include "StringUtil.hh"
 
 #include <cstdio>
+#include <cstdlib>
 #include <cctype>
 #include <cassert>
 #include <cstring>
@@ -35,6 +36,7 @@
 
 #include <memory>
 #include <algorithm>
+#include <limits>
 #include <string>
 #include <iostream>
 
@@ -46,6 +48,31 @@ namespace {
 const size_t DIGITS10_ULONGLONGINT = 20; // ULLONG_MAX = 18446744073709551615
 const size_t DIGITS16_ULONGLONGINT = 16; // ULLONG_MAX = ffffffffffffffff
 
+// std::isdigit() takes an int and is undefined for negative values other
+// than EOF, so a char from a non-ASCII string goes through unsigned char.
+bool isDigit(char c) {
+    return std::isdigit(static_cast<unsigned char>(c)) != 0;
+}
+
+// Skips leading whitespace, like strtol() and friends do.
+const char *skipSpace(const char *in) {
+    while (std::isspace(static_cast<unsigned char>(*in))) {
+        ++in;
+    }
+    return in;
+}
+
+// Hexadecimal with a "0x" or "0X" prefix (e.g. keycodes), else decimal.
+// strtol()'s base 0 would also read a leading 0 as octal ("010" as 8),
+// which nobody writing a config file means.
+int numberBase(const char *in) {
+    in = skipSpace(in);
+    if (*in == '+' || *in == '-') {
+        ++in;
+    }
+    return (in[0] == '0' && (in[1] == 'x' || in[1] == 'X')) ? 16 : 10;
+}
+
 template <typename T>
 int extractBigNumber(const char* in, T (*extractFunc)(const char*, char**, int), T& out) {
 
@@ -53,7 +80,7 @@ int extractBigNumber(const char* in, T (*extractFunc)(const char*, char**, int),
 
     int ret = 0;
     char* end = 0;
-    T result = extractFunc(in, &end, 0);
+    T result = extractFunc(in, &end, numberBase(in));
 
     if (errno == 0 && end != in) {
         out = result;
@@ -68,7 +95,10 @@ int extractSignedNumber(const std::string& in, T& out) {
 
     long long int result = 0;
 
-    if (::extractBigNumber(in.c_str(), strtoll, result)) {
+    // fail rather than cut a number down to a different one that fits
+    if (::extractBigNumber(in.c_str(), strtoll, result) &&
+        result >= std::numeric_limits<T>::min() &&
+        result <= std::numeric_limits<T>::max()) {
         out = static_cast<T>(result);
         return 1;
     }
@@ -81,7 +111,13 @@ int extractUnsignedNumber(const std::string& in, T& out) {
 
     unsigned long long int result = 0;
 
-    if (::extractBigNumber(in.c_str(), strtoull, result)) {
+    // strtoull() takes "-1" and wraps it to the largest value
+    if (*skipSpace(in.c_str()) == '-') {
+        return 0;
+    }
+
+    if (::extractBigNumber(in.c_str(), strtoull, result) &&
+        result <= std::numeric_limits<T>::max()) {
         out = static_cast<T>(result);
         return 1;
     }
@@ -395,6 +431,48 @@ string toUpper(const string &conv) {
     return ret;
 }
 
+int naturalCompare(const string &a, const string &b) {
+    string::size_type i = 0, j = 0;
+    while (i < a.size() && j < b.size()) {
+        if (isDigit(a[i]) && isDigit(b[j])) {
+            string::size_type ie, je;
+            for (ie = i; ie < a.size() && isDigit(a[ie]); ++ie) {
+            }
+            for (je = j; je < b.size() && isDigit(b[je]); ++je) {
+            }
+            // skip leading zeros, then the longer number is the bigger one
+            string::size_type iz, jz;
+            for (iz = i; iz + 1 < ie && a[iz] == '0'; ++iz) {
+            }
+            for (jz = j; jz + 1 < je && b[jz] == '0'; ++jz) {
+            }
+            if (ie - iz != je - jz) {
+                return (ie - iz) < (je - jz) ? -1 : 1;
+            }
+            int c = a.compare(iz, ie - iz, b, jz, je - jz);
+            if (c != 0) {
+                return c;
+            }
+            i = ie;
+            j = je;
+        } else {
+            if (a[i] != b[j]) {
+                return static_cast<unsigned char>(a[i]) <
+                       static_cast<unsigned char>(b[j]) ? -1 : 1;
+            }
+            ++i;
+            ++j;
+        }
+    }
+    if (i < a.size()) {
+        return 1;
+    }
+    if (j < b.size()) {
+        return -1;
+    }
+    return a.compare(b);
+}
+
 string basename(const string &filename) {
     string::size_type first_pos = filename.find_last_of("/");
     if (first_pos != string::npos)
@@ -429,9 +507,8 @@ string::size_type removeTrailingWhitespace(string &str) {
     return first_pos;
 }
 
-void splitTokens(const std::string &in, const char *delimiters,
-                 void (*add)(void *ctx, const char *start, std::string::size_type length),
-                 void *ctx) {
+void stringtok(StringSeq &tokens, const std::string &in,
+               const char *delimiters) {
 
     const std::string::size_type len = in.length();
     std::string::size_type i = 0;
@@ -447,10 +524,10 @@ void splitTokens(const std::string &in, const char *delimiters,
 
         // push token
         if (j == std::string::npos) {
-            add(ctx, in.data() + i, len - i);
+            tokens.push_back(in.substr(i));
             return;
         } else
-            add(ctx, in.data() + i, j - i);
+            tokens.push_back(in.substr(i, j - i));
 
         // set up for next loop
         i = j + 1;
@@ -465,6 +542,56 @@ void getFirstWord(const std::string &in, std::string &word, std::string &rest) {
         rest = word.substr(second_pos);
         word.erase(second_pos);
     }
+}
+
+void stringTokensBetween(StringSeq &tokens, const std::string &in,
+        std::string &rest, char first, char last,
+        const char *ok_chars, bool allow_nesting) {
+
+    std::string token;
+    int pos = 0;
+
+    while (true) {
+        int err = getStringBetween(token, in.c_str() + pos, first, last, ok_chars,
+                               allow_nesting);
+        if (err <= 0)
+            break;
+        tokens.push_back(token);
+        pos += err;
+    }
+
+    rest = in.c_str() + pos;
+}
+
+int parseSizeToken(const std::string &token, bool &relative, bool &ignore) {
+
+    if (token.empty())
+        return 0;
+
+    relative = false;
+    ignore = false;
+
+    if (token[0] == '*') {
+        ignore = true;
+        return 0;
+    }
+
+    if (token[token.size() - 1] == '%')
+        relative = true;
+
+    return atoi(token.c_str());
+}
+
+std::string join(const StringSeq &seq, const std::string &separator) {
+
+    std::string out;
+    StringSeq::const_iterator it = seq.begin();
+    for (; it != seq.end(); ++it) {
+        if (it != seq.begin())
+            out += separator;
+        out += *it;
+    }
+    return out;
 }
 
 } // end namespace StringUtil
