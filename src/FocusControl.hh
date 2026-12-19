@@ -124,10 +124,10 @@ public:
     TabFocusModel tabFocusModel() const { return *m_tab_focus_model; }
     /// @return true if newly created windows are focused
     bool focusNew() const { return *m_focus_new; }
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
     /// @return true if focus reverts to same head only
     bool focusSameHead() const { return *m_focus_same_head; }
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
 
     /// @return last focused client in a specific workspace, or NULL.
     Focusable *lastFocusedWindow(int workspace);
@@ -165,9 +165,9 @@ private:
     FbTk::Resource<FocusModel> m_focus_model;    
     FbTk::Resource<TabFocusModel> m_tab_focus_model;
     FbTk::Resource<bool> m_focus_new;
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
     FbTk::Resource<bool> m_focus_same_head;
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
 
     // This list keeps the order of window focusing for this screen
     // Screen global so it works for sticky windows too.

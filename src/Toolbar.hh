@@ -31,9 +31,9 @@
 #include "ToolTheme.hh"
 #include "Layer.hh"
 
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
 #include "Xinerama.hh"
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
 
 #include "FbTk/Timer.hh"
 #include "FbTk/Resource.hh"
@@ -177,9 +177,9 @@ private:
     FbTk::LayerItem m_layeritem; ///< layer item, must be declared before layermenu
     LayerMenu m_layermenu;
     FbMenu m_placementmenu, m_toolbarmenu;
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
     XineramaHeadMenu<Toolbar> *m_xineramaheadmenu;
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
 
 
     // themes

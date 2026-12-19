@@ -433,6 +433,43 @@ int test_equalRectangles() {
     return failed;
 }
 
+int test_center() {
+
+    printf("testing FbTk::RectangleUtil::center()\n");
+
+    typedef FbTk::RectangleUtil::Rect R;
+
+    struct _t {
+        const char *what;
+        R r;
+        int cx, cy;
+    };
+
+    const _t tests[] = {
+        { "head at origin", { 0, 0, 2560, 1440 }, 1280, 720 },
+        { "head right of it", { 2560, 0, 1920, 1080 }, 3520, 540 },
+        { "negative position", { -1920, -100, 1920, 1080 }, -960, 440 },
+        { "odd size rounds down", { 10, 20, 5, 3 }, 12, 21 },
+        { "empty", { 7, 9, 0, 0 }, 7, 9 },
+    };
+
+    int failed = 0;
+    for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
+        const _t &t = tests[i];
+        int cx = -1, cy = -1;
+        FbTk::RectangleUtil::center(t.r, cx, cy);
+        const bool ok = cx == t.cx && cy == t.cy;
+        printf("  %u: %s: %s\n", i, t.what, ok ? "ok" : "failed");
+        if (!ok) {
+            ++failed;
+        }
+    }
+
+    printf("done.\n");
+
+    return failed;
+}
+
 
 int main(int argc, char **argv) {
 
@@ -445,6 +482,7 @@ int main(int argc, char **argv) {
     failed += test_gridCell();
     failed += test_boundingRectangle();
     failed += test_equalRectangles();
+    failed += test_center();
 
     return failed ? 1 : 0;
 }

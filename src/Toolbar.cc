@@ -187,9 +187,9 @@ Toolbar::Toolbar(BScreen &scrn, FbTk::Layer &layer, size_t width):
     m_toolbarmenu(scrn.menuTheme(),
                   scrn.imageControl(),
                   *scrn.layerManager().getLayer(ResourceLayer::MENU)),
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
     m_xineramaheadmenu(0),
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
     m_theme(scrn.screenNumber()),
     m_tool_factory(scrn),
     m_strut(0),
@@ -207,7 +207,7 @@ Toolbar::Toolbar(BScreen &scrn, FbTk::Layer &layer, size_t width):
                        scrn.name() + ".toolbar.alpha", scrn.altName() + ".Toolbar.Alpha"),
     m_rc_layernum(scrn.resourceManager(), ResourceLayer(ResourceLayer::DOCK),
                   scrn.name() + ".toolbar.layer", scrn.altName() + ".Toolbar.Layer"),
-    m_rc_on_head(scrn.resourceManager(), "1",
+    m_rc_on_head(scrn.resourceManager(), "primary",
                  scrn.name() + ".toolbar.onhead", scrn.altName() + ".Toolbar.onHead"),
     m_rc_placement(scrn.resourceManager(), Toolbar::BOTTOMCENTER,
                    scrn.name() + ".toolbar.placement", scrn.altName() + ".Toolbar.Placement"),
@@ -365,14 +365,14 @@ void Toolbar::lower() {
 
 void Toolbar::screenChanged(BScreen &screen) {
     reconfigure();
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
     // only here, not in reconfigure(): clicking an item of the head menu
     // reconfigures the toolbar, and reloading would delete that item
     // while it is still handling the click
     if (m_xineramaheadmenu) {
         m_xineramaheadmenu->reloadHeads();
     }
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
 }
 
 void Toolbar::relayout() {
@@ -635,7 +635,7 @@ void Toolbar::setPlacement(Toolbar::Placement where) {
     int head_w = screen().width();
     int head_h = screen().height();
 
-    if (screen().hasXinerama()) {
+    if (screen().hasHeads()) {
         int head = getOnHead();
         head_x = screen().getHeadX(head);
         head_y = screen().getHeadY(head);
@@ -822,10 +822,10 @@ void Toolbar::setupMenus(bool skip_new_placement) {
                                    m_rc_maximize_over,
                                    reconfig_toolbar_and_save_resource));
     menu().insertSubmenu(_FB_XTEXT(Menu, Layer, "Layer...", "Title of Layer menu"), &layerMenu());
-#ifdef XINERAMA
+#if defined(XINERAMA) || defined(HAVE_RANDR_MONITORS)
     // a rebuild of the menu deleted the old head menu with menu().removeAll()
     m_xineramaheadmenu = 0;
-    if (screen().hasXinerama()) {
+    if (screen().hasHeads()) {
 
         m_xineramaheadmenu = new XineramaHeadMenu<Toolbar>(screen().menuTheme(),
                                      screen(),
@@ -835,7 +835,7 @@ void Toolbar::setupMenus(bool skip_new_placement) {
                                      _FB_XTEXT(Toolbar, OnHead, "Toolbar on Head", "Title of toolbar on head menu"));
         menu().insertSubmenu(_FB_XTEXT(Menu, OnHead, "On Head...", "Title of On Head menu"), m_xineramaheadmenu);
     }
-#endif // XINERAMA
+#endif // XINERAMA || HAVE_RANDR_MONITORS
 
 
     // menu is 3 wide, 5 down

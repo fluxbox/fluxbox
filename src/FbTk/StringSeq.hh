@@ -22,6 +22,7 @@
 #ifndef FBTK_STRINGSEQ_HH
 #define FBTK_STRINGSEQ_HH
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -30,6 +31,16 @@ namespace FbTk {
 /// An ordered sequence of strings, e.g. the tokens StringUtil::stringtok()
 /// splits a string into.
 typedef std::vector<std::string> StringSeq;
+
+/// Appends @a s to @a seq unless it is already in there.
+/// @return true if @a s was appended
+inline bool insertUnique(StringSeq &seq, const std::string &s) {
+    if (std::find(seq.begin(), seq.end(), s) != seq.end()) {
+        return false;
+    }
+    seq.push_back(s);
+    return true;
+}
 
 } // namespace FbTk
 

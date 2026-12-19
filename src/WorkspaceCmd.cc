@@ -540,8 +540,8 @@ void ArrangeWindowsCmd::execute() {
             // window touching the cell does not beat a small one lying in
             // it completely. among windows with the same share (e.g. none
             // at all) the one closest to the cell wins
-            const int cell_center_x = cell.x + cell.width / 2;
-            const int cell_center_y = cell.y + cell.height / 2;
+            int cell_center_x, cell_center_y;
+            FbTk::RectangleUtil::center(cell, cell_center_x, cell_center_y);
             long long best_in_cell = -1; // share = best_in_cell / best_size
             long long best_size = 1;
             long long best_dist = 0;
@@ -558,8 +558,11 @@ void ArrangeWindowsCmd::execute() {
                         cell.x, cell.y, cell.width, cell.height,
                         f.x(), f.y(), fw, fh);
                 const long long size = std::max(static_cast<long long>(fw) * fh, 1LL);
-                const long long dx = f.x() + fw / 2 - cell_center_x;
-                const long long dy = f.y() + fh / 2 - cell_center_y;
+                int frame_center_x, frame_center_y;
+                FbTk::RectangleUtil::center(Rect{ f.x(), f.y(), fw, fh },
+                                            frame_center_x, frame_center_y);
+                const long long dx = frame_center_x - cell_center_x;
+                const long long dy = frame_center_y - cell_center_y;
                 const long long dist = dx * dx + dy * dy;
 
                 // in_cell / size against best_in_cell / best_size, without

@@ -39,7 +39,8 @@ struct HeadName {
  * Resolve an "onhead" value to a head number.
  *
  * @param value "all" or "0" for the whole screen, else a name of a head:
- *        its number or a RandR name
+ *        its number or a RandR name; "primary" is up to the caller,
+ *        see isPrimary()
  * @param names every name of every head, head numbers first
  * @param fallback the head to use for an empty value or without heads
  * @return 0 for the whole screen, else the 1-based head number
@@ -58,6 +59,10 @@ int resolve(const std::string &value,
  *         "0", and a value some head goes by
  */
 bool isMissing(const std::string &value, const std::vector<HeadName> &names);
+
+/// @return true for the value "primary", in any case: the head showing
+///         the RandR primary monitor
+bool isPrimary(const std::string &value);
 
 } // namespace HeadSelector
 
