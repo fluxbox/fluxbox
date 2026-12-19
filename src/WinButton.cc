@@ -31,10 +31,17 @@
 #include "FbTk/Color.hh"
 #include "FbTk/Command.hh"
 #include "FbTk/RefCount.hh"
+#include "FbTk/Geometry.hh"
 
 #ifdef SHAPE
 #include <X11/extensions/shape.h>
 #endif // SHAPE
+
+using FbTk::Geometry::Rect;
+using FbTk::Geometry::Size;
+using FbTk::Geometry::centered;
+using FbTk::Geometry::fitSize;
+using FbTk::Geometry::size;
 
 
 WinButton::WinButton(FluxboxWindow &listen_to,
@@ -254,13 +261,17 @@ void WinButton::drawType() {
 
             Display* disp = m_listen_to.fbWindow().display();
 
+            // center the icon inside the 2 pixel margin
+            const Rect pos = centered(Rect{ 2, 2, w - 4, h - 4 },
+                                      size(m_icon_pixmap));
+
             if (m_icon_mask.drawable()) {
                 XSetClipMask(disp, gc(), m_icon_mask.drawable());
-                XSetClipOrigin(disp, gc(), 2, 2);
+                XSetClipOrigin(disp, gc(), pos.x, pos.y);
             }
 
             copyArea(m_icon_pixmap.drawable(), gc(),
-                     0, 0, 2, 2,
+                     0, 0, pos.x, pos.y,
                      m_icon_pixmap.width(), m_icon_pixmap.height());
 
             if (m_icon_mask.drawable())
@@ -322,7 +333,10 @@ void WinButton::updateAll() {
             m_icon_mask.release();
         }
 
-        m_icon_pixmap.scaleWithMask(m_icon_mask, w, h);
+        // fill the button inside its 2 pixel margin, keeping the aspect
+        // ratio; drawType() centers it
+        const Size fit = fitSize(Size{ w, h }, size(m_icon_pixmap), true);
+        m_icon_pixmap.scaleWithMask(m_icon_mask, fit.width, fit.height);
 
     }
 
