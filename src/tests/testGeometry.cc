@@ -573,6 +573,48 @@ int test_vec2() {
 }
 
 
+int test_size() {
+
+    printf("testing FbTk::Geometry::Size\n");
+
+    using FbTk::Geometry::Size;
+    using FbTk::Geometry::size;
+
+    struct _t {
+        const char *what;
+        bool ok;
+    };
+
+    const FbTk::Geometry::Rect plain = { 5, 7, 30, 20 };
+    // the file's Rect has accessors, like FbPixmap
+    const Rect accessors = { 50, 70, 30, 20 };
+    const Rect other = { 5, 7, 20, 30 };
+
+    const _t tests[] = {
+        { "of a plain Rect", size(plain) == Size{ 30, 20 } },
+        { "of a type with width() and height()",
+          size(accessors) == Size{ 30, 20 } },
+        { "position doesn't count", size(plain) == size(accessors) },
+        { "width and height don't swap", size(plain) != size(other) },
+        { "not equal, width", Size{ 1, 2 } != Size{ 2, 2 } },
+        { "not equal, height", Size{ 1, 2 } != Size{ 1, 1 } },
+    };
+
+    int failed = 0;
+    for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
+        const _t &t = tests[i];
+        printf("  %u: %s: %s\n", i, t.what, t.ok ? "ok" : "failed");
+        if (!t.ok) {
+            ++failed;
+        }
+    }
+
+    printf("done.\n");
+
+    return failed;
+}
+
+
 int main(int argc, char **argv) {
 
     int failed = 0;
@@ -587,6 +629,7 @@ int main(int argc, char **argv) {
     failed += test_center();
     failed += test_squareDistance();
     failed += test_vec2();
+    failed += test_size();
 
     return failed ? 1 : 0;
 }

@@ -137,6 +137,27 @@ struct Rect {
     int x, y, width, height;
 };
 
+/// Width and height, e.g. of a Rect or a pixmap, without a position.
+struct Size {
+    int width, height;
+};
+
+bool operator==(const Size &a, const Size &b);
+bool operator!=(const Size &a, const Size &b);
+
+/// The size of 'r'.
+Size size(const Rect &r);
+
+/// The size of a type with width() and height(), e.g. FbPixmap.
+template <typename SizeLike>
+Size size(const SizeLike &s) {
+    const Size result = {
+        static_cast<int>(s.width()),
+        static_cast<int>(s.height())
+    };
+    return result;
+}
+
 /*
  * The region where 'a' and 'b' overlap; overlapRectangles() and
  * overlapArea() are based on it. Right and bottom edges are exclusive, so

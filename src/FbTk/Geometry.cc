@@ -245,6 +245,19 @@ bool operator!=(const Vec2 &a, const Vec2 &b) {
     return !(a == b);
 }
 
+bool operator==(const Size &a, const Size &b) {
+    return a.width == b.width && a.height == b.height;
+}
+
+bool operator!=(const Size &a, const Size &b) {
+    return !(a == b);
+}
+
+Size size(const Rect &r) {
+    const Size result = { r.width, r.height };
+    return result;
+}
+
 long long squareLength(const Vec2 &v) {
     const long long x = v.x;
     const long long y = v.y;
