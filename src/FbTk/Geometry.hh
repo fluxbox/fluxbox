@@ -185,6 +185,16 @@ Point center(const Rect &r);
 long long squareLength(const Vec2 &v);
 
 /*
+ * The cross product of 'a' and 'b': which side of 'a' 'b' points to, e.g.
+ * whether a pixel lies left or right of a diagonal. In screen coordinates
+ * (y grows downwards):
+ *   positive - 'b' is clockwise of 'a'
+ *   negative - 'b' is counterclockwise of 'a'
+ *   0        - 'a' and 'b' lie on the same line
+ */
+long long cross(const Vec2 &a, const Vec2 &b);
+
+/*
  * The square of the distance between 'a' and 'b', e.g. to find the nearest
  * of several centers without taking a root. Wide enough for any two points
  * on an X screen.

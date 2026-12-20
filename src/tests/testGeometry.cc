@@ -527,6 +527,7 @@ int test_vec2() {
     using FbTk::Geometry::Point;
     using FbTk::Geometry::Vec2;
     using FbTk::Geometry::squareLength;
+    using FbTk::Geometry::cross;
 
     struct _t {
         const char *what;
@@ -547,6 +548,12 @@ int test_vec2() {
         // 2 * 100000^2 doesn't fit into 32 bits
         { "squareLength beyond int",
           squareLength(Vec2{ 100000, -100000 }) == 20000000000LL },
+        // y grows downwards: (0, 1) points down, clockwise of (1, 0)
+        { "cross clockwise", cross(Vec2{ 1, 0 }, Vec2{ 0, 1 }) == 1 },
+        { "cross counterclockwise", cross(Vec2{ 1, 0 }, Vec2{ 0, -1 }) == -1 },
+        { "cross same line", cross(Vec2{ 2, 3 }, Vec2{ -4, -6 }) == 0 },
+        { "cross beyond int",
+          cross(Vec2{ 100000, 0 }, Vec2{ 0, 100000 }) == 10000000000LL },
     };
 
     int failed = 0;

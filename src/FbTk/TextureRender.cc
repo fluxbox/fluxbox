@@ -33,6 +33,7 @@
 #include "I18n.hh"
 #include "StringUtil.hh"
 #include "ColorLUT.hh"
+#include "Geometry.hh"
 
 #include <X11/Xutil.h>
 #include <iostream>
@@ -52,6 +53,9 @@ using std::min;
 using FbTk::ColorLUT::PRE_MULTIPLY_0_75;
 using FbTk::ColorLUT::BRIGHTER_4;
 using FbTk::ColorLUT::BRIGHTER_8;
+using FbTk::Geometry::Point;
+using FbTk::Geometry::Vec2;
+using FbTk::Geometry::cross;
 
 namespace FbTk {
 
@@ -100,18 +104,6 @@ const RGBA::colorFunc RGBA::pseudoInterlaceFuncs[3] = {
 }
 
 namespace {
-
-struct Vec2 {
-    int x;
-    int y;
-
-    // positive: 'other' is clockwise of this
-    // negative: 'other' is counterclockwise of this
-    // 0: same line
-    int cross(int other_x, int other_y) const {
-        return (x * other_y) - (y * other_x);
-    }
-};
 
 template <typename T> int sign(T val) {
     return (T(0) < val) - (val < T(0));
@@ -433,9 +425,15 @@ void renderRectangleGradient(bool interlaced,
     prepareMirrorTable(prepareLinearTable, width, x_gradient, from, to, 1.0);
     prepareMirrorTable(prepareLinearTable, height, y_gradient, from, to, 1.0);
 
-    // diagonal vectors
-    const Vec2 a = { static_cast<int>(width) - 1, static_cast<int>(height) - 1 };
-    const Vec2 b = { a.x, -a.y };
+    // the corners and the diagonals between them
+    const int right = static_cast<int>(width) - 1;
+    const int bottom = static_cast<int>(height) - 1;
+    const Point top_left = { 0, 0 };
+    const Point top_right = { right, 0 };
+    const Point bottom_left = { 0, bottom };
+    const Point bottom_right = { right, bottom };
+    const Vec2 a = bottom_right - top_left;
+    const Vec2 b = top_right - bottom_left;
 
     int x;
     int y;
@@ -444,12 +442,14 @@ void renderRectangleGradient(bool interlaced,
     for (i = 0, y = 0; y < static_cast<int>(height); ++y) {
         for (x = 0; x < static_cast<int>(width); ++x, ++i) {
 
+            const Point p = { x, y };
+
             // check, if the point (x, y) is left or right of the vectors
             // 'a' and 'b'. if the point is on the same side for both 'a' and
-            // 'b' (sign(a.cross()) is equal to sign(b.cross())) then use the 
+            // 'b' (the signs of both cross products are equal) then use the
             // y_gradient, otherwise use x_gradient
 
-            if (sign(a.cross(x, y)) * sign(b.cross(x, b.y + y)) < 0) {
+            if (sign(cross(a, p - top_left)) * sign(cross(b, p - bottom_left)) < 0) {
                 rgba[i] = x_gradient[x];
             } else {
                 rgba[i] = y_gradient[y];
@@ -475,9 +475,15 @@ void renderPipeCrossGradient(bool interlaced,
     prepareMirrorTable(prepareLinearTable, width, x_gradient, from, to, 1.0);
     prepareMirrorTable(prepareLinearTable, height, y_gradient, from, to, 1.0);
 
-    // diagonal vectors
-    const Vec2 a = { static_cast<int>(width) - 1,  static_cast<int>(height - 1) };
-    const Vec2 b = { a.x, -a.y };
+    // the corners and the diagonals between them
+    const int right = static_cast<int>(width) - 1;
+    const int bottom = static_cast<int>(height) - 1;
+    const Point top_left = { 0, 0 };
+    const Point top_right = { right, 0 };
+    const Point bottom_left = { 0, bottom };
+    const Point bottom_right = { right, bottom };
+    const Vec2 a = bottom_right - top_left;
+    const Vec2 b = top_right - bottom_left;
 
     int x;
     int y;
@@ -486,12 +492,14 @@ void renderPipeCrossGradient(bool interlaced,
     for (i = 0, y = 0; y < static_cast<int>(height); ++y) {
         for (x = 0; x < static_cast<int>(width); ++x, ++i) {
 
+            const Point p = { x, y };
+
             // check, if the point (x, y) is left or right of the vectors
             // 'a' and 'b'. if the point is on the same side for both 'a' and
-            // 'b' (sign(a.cross()) is equal to sign(b.cross())) then use the 
+            // 'b' (the signs of both cross products are equal) then use the
             // x_gradient, otherwise use y_gradient
 
-            if (sign(a.cross(x, y)) * sign(b.cross(x, b.y + y)) > 0) {
+            if (sign(cross(a, p - top_left)) * sign(cross(b, p - bottom_left)) > 0) {
                 rgba[i] = x_gradient[x];
             } else {
                 rgba[i] = y_gradient[y];

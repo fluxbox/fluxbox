@@ -245,6 +245,10 @@ long long squareLength(const Vec2 &v) {
     return x * x + y * y;
 }
 
+long long cross(const Vec2 &a, const Vec2 &b) {
+    return static_cast<long long>(a.x) * b.y - static_cast<long long>(a.y) * b.x;
+}
+
 long long squareDistance(const Point &a, const Point &b) {
     return squareLength(b - a);
 }
