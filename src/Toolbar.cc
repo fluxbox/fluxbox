@@ -824,17 +824,15 @@ void Toolbar::setupMenus(bool skip_new_placement) {
     menu().insertSubmenu(_FB_XTEXT(Menu, Layer, "Layer...", "Title of Layer menu"), &layerMenu());
 #ifdef XINERAMA
     // a rebuild of the menu deleted the old head menu with menu().removeAll()
-    m_xineramaheadmenu = 0;
-    if (screen().hasXinerama()) {
-
-        m_xineramaheadmenu = new XineramaHeadMenu<Toolbar>(screen().menuTheme(),
-                                     screen(),
-                                     screen().imageControl(),
-                                     *screen().layerManager().getLayer(::ResourceLayer::MENU),
-                                     *this,
-                                     _FB_XTEXT(Toolbar, OnHead, "Toolbar on Head", "Title of toolbar on head menu"));
-        menu().insertSubmenu(_FB_XTEXT(Menu, OnHead, "On Head...", "Title of On Head menu"), m_xineramaheadmenu);
-    }
+    // always there, even without heads yet: monitors switched on later
+    // fill it through reloadHeads(), the submenu itself isn't re-added
+    m_xineramaheadmenu = new XineramaHeadMenu<Toolbar>(screen().menuTheme(),
+                                 screen(),
+                                 screen().imageControl(),
+                                 *screen().layerManager().getLayer(::ResourceLayer::MENU),
+                                 *this,
+                                 _FB_XTEXT(Toolbar, OnHead, "Toolbar on Head", "Title of toolbar on head menu"));
+    menu().insertSubmenu(_FB_XTEXT(Menu, OnHead, "On Head...", "Title of On Head menu"), m_xineramaheadmenu);
 #endif // XINERAMA
 
 

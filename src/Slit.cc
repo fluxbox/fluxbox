@@ -1212,16 +1212,16 @@ void Slit::setupMenu() {
         m_layermenu.get());
 
 #ifdef XINERAMA
-    if (screen().hasXinerama()) {
-        m_xineramaheadmenu = new XineramaHeadMenu<Slit>(
-            screen().menuTheme(),
-            screen(),
-            screen().imageControl(),
-            *screen().layerManager().getLayer(::ResourceLayer::MENU),
-            *this,
-            _FB_XTEXT(Slit, OnHead, "Slit on Head", "Title of Slits On Head menu"));
-        m_slitmenu.insertSubmenu(_FB_XTEXT(Menu, OnHead, "On Head...", "Title of On Head menu"), m_xineramaheadmenu);
-    }
+    // always there, even without heads yet: monitors switched on later
+    // fill it through reloadHeads(), the submenu itself isn't re-added
+    m_xineramaheadmenu = new XineramaHeadMenu<Slit>(
+        screen().menuTheme(),
+        screen(),
+        screen().imageControl(),
+        *screen().layerManager().getLayer(::ResourceLayer::MENU),
+        *this,
+        _FB_XTEXT(Slit, OnHead, "Slit on Head", "Title of Slits On Head menu"));
+    m_slitmenu.insertSubmenu(_FB_XTEXT(Menu, OnHead, "On Head...", "Title of On Head menu"), m_xineramaheadmenu);
 #endif //XINERAMA
 
     m_slitmenu.insertItem(new FbTk::BoolMenuItem(_FB_XTEXT(Common, AutoHide, "Auto hide", "This thing automatically hides when not close by"),
