@@ -114,6 +114,14 @@ Fluxbox uses a timer which allows it to periodically flush its pixmap
 cache. It is enabled by default, but may be overridden by specifying
 '--disable-timed-cache' on the configure script's command line.
 
+Fluxbox can be built with link-time optimization, which lets the compiler
+optimize across source files.  It is off by default and enabled by specifying
+`--enable-lto' on the configure script's command line.  It needs an LTO-aware
+archiver for the static helper libraries: configure archives a test object
+and links against it, first with AR and RANLIB as found, then with gcc-ar and
+gcc-ranlib (llvm-ar and llvm-ranlib with clang), and keeps the first pair
+that works.
+
 Also, `configure' can usually find the X include and library files
 automatically, but if it doesn't, you can use the `configure'
 options `--x-includes=DIR' and `--x-libraries=DIR' to specify

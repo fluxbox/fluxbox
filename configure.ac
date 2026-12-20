@@ -20,6 +20,9 @@ dnl Locate required external software
 AC_PROG_CC
 AC_PROG_CXX
 AC_PROG_INSTALL
+dnl the archiver goes through $(AR), so --enable-lto can swap in an LTO-aware
+dnl one; automake < 1.11.2 lacks AM_PROG_AR and keeps a fixed "ar" instead
+m4_ifdef([AM_PROG_AR], [AM_PROG_AR])
 AC_PROG_RANLIB
 
 AC_C_CONST
@@ -384,6 +387,89 @@ AS_IF([test "x$enable_pch" = "xyes"], [
 ])
 AM_CONDITIONAL([ENABLE_PCH], [test "x$enable_pch" = "xyes"])
 
+dnl Opt-in: link-time optimization lets the compiler inline and optimize
+dnl across source files, e.g. the small FbTk::Geometry helpers called from
+dnl other files. The static libraries then hold LTO objects, which only an
+dnl LTO-aware archiver indexes: gcc-ar/gcc-ranlib, llvm-ar/llvm-ranlib, or an
+dnl ar that loads the LTO plugin.
+AC_MSG_CHECKING([whether to use link-time optimization])
+AC_ARG_ENABLE([lto],
+	AS_HELP_STRING([--enable-lto],
+		[optimize across source files at link time (default=no)]),
+	[], [enable_lto=no]
+)
+AC_MSG_RESULT([$enable_lto])
+AS_IF([test "x$enable_lto" = "xyes"], [
+	AC_LANG_PUSH([C++])
+	lto_save_CXXFLAGS=$CXXFLAGS
+	lto_save_LDFLAGS=$LDFLAGS
+	lto_flag=""
+	for lto_try in -flto=auto -flto; do
+		CXXFLAGS="$lto_save_CXXFLAGS $lto_try"
+		LDFLAGS="$lto_save_LDFLAGS $lto_try"
+		AC_LINK_IFELSE([AC_LANG_PROGRAM([], [])], [lto_flag=$lto_try])
+		AS_IF([test -n "$lto_flag"], [break])
+	done
+	CXXFLAGS=$lto_save_CXXFLAGS
+	LDFLAGS=$lto_save_LDFLAGS
+	AC_LANG_POP([C++])
+	AS_IF([test -z "$lto_flag"],
+		[AC_MSG_ERROR([--enable-lto: $CXX accepts neither -flto=auto nor -flto])])
+	AC_MSG_NOTICE([link-time optimization flag: $lto_flag])
+
+	dnl Whether an archiver indexes LTO objects can't be told from its name:
+	dnl environments preset AR=ar, and a plain ar may load the LTO plugin on
+	dnl its own. So archive an LTO object and link against it, first with the
+	dnl AR/RANLIB found above, then with the LTO-aware tools.
+	AS_IF([$CXX --version 2>/dev/null | grep -i clang >/dev/null],
+		[lto_tools="llvm gcc"], [lto_tools="gcc llvm"])
+	lto_pairs="$AR:$RANLIB"
+	for lto_t in $lto_tools; do
+		AS_IF([test -n "$ac_tool_prefix"],
+			[lto_pairs="$lto_pairs ${ac_tool_prefix}$lto_t-ar:${ac_tool_prefix}$lto_t-ranlib"])
+		lto_pairs="$lto_pairs $lto_t-ar:$lto_t-ranlib"
+	done
+
+	dnl from here on the flag stays, for the probe and for the build
+	AC_LANG_PUSH([C++])
+	CXXFLAGS="$lto_save_CXXFLAGS $lto_flag"
+	LDFLAGS="$lto_save_LDFLAGS $lto_flag"
+	lto_save_LIBS=$LIBS
+	lto_archiver=""
+	rm -f conftest_lto.$ac_objext
+	AC_COMPILE_IFELSE([AC_LANG_SOURCE([[int fb_lto_probe() { return 0; }]])],
+		[mv conftest.$ac_objext conftest_lto.$ac_objext])
+	AS_IF([test -f conftest_lto.$ac_objext], [
+		for lto_pair in $lto_pairs; do
+			lto_try_ar=${lto_pair%%:*}
+			lto_try_ranlib=${lto_pair#*:}
+			AS_IF([test -z "$lto_try_ar" || test -z "$lto_try_ranlib"], [continue])
+			AC_MSG_CHECKING([whether $lto_try_ar and $lto_try_ranlib handle LTO objects])
+			lto_ok=no
+			rm -f libconftest_lto.a
+			AS_IF([$lto_try_ar cr libconftest_lto.a conftest_lto.$ac_objext >&AS_MESSAGE_LOG_FD 2>&1 &&
+				$lto_try_ranlib libconftest_lto.a >&AS_MESSAGE_LOG_FD 2>&1], [
+				LIBS="libconftest_lto.a $lto_save_LIBS"
+				AC_LINK_IFELSE([AC_LANG_PROGRAM([[int fb_lto_probe();]],
+					[[return fb_lto_probe();]])], [lto_ok=yes])
+				LIBS=$lto_save_LIBS
+			])
+			AC_MSG_RESULT([$lto_ok])
+			AS_IF([test "x$lto_ok" = "xyes"], [
+				lto_archiver=$lto_try_ar
+				AR=$lto_try_ar
+				RANLIB=$lto_try_ranlib
+				break
+			])
+		done
+	])
+	rm -f conftest_lto.$ac_objext libconftest_lto.a
+	LIBS=$lto_save_LIBS
+	AC_LANG_POP([C++])
+	AS_IF([test -z "$lto_archiver"],
+		[AC_MSG_ERROR([--enable-lto: no archiver/ranlib pair links LTO objects (tried $lto_pairs); set AR= and RANLIB= to LTO-aware tools])])
+])
+
 dnl Check whether to include native language support (i18n)
 AC_MSG_CHECKING([whether to include NLS support])
 AC_ARG_ENABLE([nls],
@@ -710,6 +796,7 @@ fb_option BIDI "$have_fribidi" "bi-directional text support (right-to-left)" "$e
 fb_option DEBUG "$enable_debug" "verbose debugging output"
 fb_option EWMH "$enable_ewmh" "interoperability with external panels, pagers and applications"
 fb_option IMLIB2 "$have_imlib2" "PNG and JPEG images in styles, menus and icons" "$enable_imlib2" imlib2
+fb_option LTO "$enable_lto" "link-time optimization across source files"
 fb_option NLS "$enable_nls" "native language support (non-english interface)"
 fb_option REMEMBER "$enable_remember" "remembers window settings (apps file)"
 fb_option RENDER "$have_xrender" "transparent menus, toolbar and windows" "$enable_xrender" xrender
