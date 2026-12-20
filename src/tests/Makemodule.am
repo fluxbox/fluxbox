@@ -76,6 +76,8 @@ testTexture_LDADD = \
 	$(XPM_LIBS) \
 	$(XRENDER_LIBS)
 testTexture_SOURCES = \
+	src/tests/PngWriter.cc \
+	src/tests/PngWriter.hh \
 	src/tests/texturetest.cc
 testTexture_CPPFLAGS = \
 	$(AM_CPPFLAGS) \
