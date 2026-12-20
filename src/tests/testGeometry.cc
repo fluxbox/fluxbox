@@ -1,4 +1,4 @@
-#include "FbTk/RectangleUtil.hh"
+#include "FbTk/Geometry.hh"
 
 #include <cstdio>
 
@@ -17,7 +17,7 @@ struct Rect {
 
 int test_insideRectangle() {
 
-    printf("testing FbTk::RectangleUtil::insideRectangle()\n");
+    printf("testing FbTk::Geometry::insideRectangle()\n");
 
     struct _t {
         struct Rect rect;
@@ -39,7 +39,7 @@ int test_insideRectangle() {
     int failed = 0;
     for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
         const _t& t = tests[i];
-        int result = FbTk::RectangleUtil::insideRectangle(t.rect, t.x, t.y);
+        int result = FbTk::Geometry::insideRectangle(t.rect, t.x, t.y);
 
         printf("  %u: is (%02d|%02d) inside [%d %d]-[%d %d]: %s, %s\n",
                 i,
@@ -60,7 +60,7 @@ int test_insideRectangle() {
 
 int test_insideBorder() {
 
-    printf("testing FbTk::RectangleUtil::insideBorder()\n");
+    printf("testing FbTk::Geometry::insideBorder()\n");
 
     struct _t {
         struct Rect rect;
@@ -89,7 +89,7 @@ int test_insideBorder() {
     int failed = 0;
     for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
         const _t& t = tests[i];
-        int result = FbTk::RectangleUtil::insideBorder<Rect>(t.rect, t.x, t.y, t.bw);
+        int result = FbTk::Geometry::insideBorder<Rect>(t.rect, t.x, t.y, t.bw);
 
         printf("  %u: is (%02d|%02d) inside [%d %d]-[%d %d] with border %d: %s, %s\n",
                 i,
@@ -111,7 +111,7 @@ int test_insideBorder() {
 
 int test_overlapRectangles() {
 
-    printf("testing FbTk::RectangleUtil::overlapRectangles()\n");
+    printf("testing FbTk::Geometry::overlapRectangles()\n");
 
     struct _t {
         struct Rect a;
@@ -122,7 +122,7 @@ int test_overlapRectangles() {
     struct _test {
         bool operator()(const Rect& a, const Rect& b, int truth, unsigned int i) {
 
-            int result = FbTk::RectangleUtil::overlapRectangles(a, b);
+            int result = FbTk::Geometry::overlapRectangles(a, b);
 
             printf("  %u: [%2d %2d]-[%2d %2d] %s [%2d %2d]-[%2d %2d]: %s\n",
                     i,
@@ -174,7 +174,7 @@ int test_overlapRectangles() {
 
 int test_overlapArea() {
 
-    printf("testing FbTk::RectangleUtil::overlapArea()\n");
+    printf("testing FbTk::Geometry::overlapArea()\n");
 
     struct _t {
         struct Rect a;
@@ -196,8 +196,8 @@ int test_overlapArea() {
     int failed = 0;
     for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
         const _t& t = tests[i];
-        const int ab = FbTk::RectangleUtil::overlapArea(t.a, t.b);
-        const int ba = FbTk::RectangleUtil::overlapArea(t.b, t.a);
+        const int ab = FbTk::Geometry::overlapArea(t.a, t.b);
+        const int ba = FbTk::Geometry::overlapArea(t.b, t.a);
         const bool ok = ab == t.truth && ba == t.truth;
 
         printf("  %u: [%2d %2d]-[%2d %2d] and [%2d %2d]-[%2d %2d] overlap by %d|%d: %s\n",
@@ -222,9 +222,9 @@ int test_overlapArea() {
 
 int test_largestFreeRectangle() {
 
-    printf("testing FbTk::RectangleUtil::largestFreeRectangle()\n");
+    printf("testing FbTk::Geometry::largestFreeRectangle()\n");
 
-    typedef FbTk::RectangleUtil::Rect R;
+    typedef FbTk::Geometry::Rect R;
     typedef std::vector<R> V;
 
     struct _t {
@@ -277,7 +277,7 @@ int test_largestFreeRectangle() {
     int failed = 0;
     for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
         const _t &t = tests[i];
-        const R r = FbTk::RectangleUtil::largestFreeRectangle(t.regions, t.free_parts);
+        const R r = FbTk::Geometry::largestFreeRectangle(t.regions, t.free_parts);
         const bool ok = r.x == t.truth.x && r.y == t.truth.y &&
                         r.width == t.truth.width && r.height == t.truth.height;
         printf("  %u: %s: %d,%d %dx%d: %s\n", i, t.what,
@@ -295,9 +295,9 @@ int test_largestFreeRectangle() {
 
 int test_gridCell() {
 
-    printf("testing FbTk::RectangleUtil::gridCell()\n");
+    printf("testing FbTk::Geometry::gridCell()\n");
 
-    typedef FbTk::RectangleUtil::Rect R;
+    typedef FbTk::Geometry::Rect R;
 
     struct _t {
         const char *what;
@@ -336,7 +336,7 @@ int test_gridCell() {
     int failed = 0;
     for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
         const _t &t = tests[i];
-        const R r = FbTk::RectangleUtil::gridCell(t.area, t.rows, t.cols, t.row, t.col);
+        const R r = FbTk::Geometry::gridCell(t.area, t.rows, t.cols, t.row, t.col);
         const bool ok = r.x == t.truth.x && r.y == t.truth.y &&
                         r.width == t.truth.width && r.height == t.truth.height;
         printf("  %u: %s: %d,%d %dx%d: %s\n", i, t.what,
@@ -354,9 +354,9 @@ int test_gridCell() {
 
 int test_boundingRectangle() {
 
-    printf("testing FbTk::RectangleUtil::boundingRectangle()\n");
+    printf("testing FbTk::Geometry::boundingRectangle()\n");
 
-    typedef FbTk::RectangleUtil::Rect R;
+    typedef FbTk::Geometry::Rect R;
     typedef std::vector<R> V;
 
     struct _t {
@@ -381,7 +381,7 @@ int test_boundingRectangle() {
     int failed = 0;
     for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
         const _t &t = tests[i];
-        const R r = FbTk::RectangleUtil::boundingRectangle(t.rects);
+        const R r = FbTk::Geometry::boundingRectangle(t.rects);
         const bool ok = r.x == t.truth.x && r.y == t.truth.y &&
                         r.width == t.truth.width && r.height == t.truth.height;
         printf("  %u: %s: %d,%d %dx%d: %s\n", i, t.what,

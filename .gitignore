@@ -44,8 +44,8 @@ Makefile.in
 /testDemandAttention
 /testFont
 /testFullscreen
+/testGeometry
 /testKeys
-/testRectangleUtil
 /testSignals
 /testStringUtil
 /testTexture

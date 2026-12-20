@@ -1,10 +1,10 @@
-#ifndef FBTK_RECTANGLEUTIL_HH
-#define FBTK_RECTANGLEUTIL_HH
+#ifndef FBTK_GEOMETRY_HH
+#define FBTK_GEOMETRY_HH
 
 #include <vector>
 
 namespace FbTk {
-namespace RectangleUtil {
+namespace Geometry {
 
 bool insideRectangle(int x, int y, int width, int height, int px, int py);
 
@@ -139,8 +139,8 @@ Rect gridCell(const Rect &area, unsigned int rows, unsigned int cols,
  */
 Rect boundingRectangle(const std::vector<Rect> &rects);
 
-} // namespace RectangleUtil
+} // namespace Geometry
 } // namespace FbTk
 
 
-#endif // FBTK_RECTANGLEUTIL_HH
+#endif // FBTK_GEOMETRY_HH

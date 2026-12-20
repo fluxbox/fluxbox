@@ -48,7 +48,7 @@
 #include "FbTk/CommandParser.hh"
 #include "AtomHandler.hh"
 #include "HeadArea.hh"
-#include "FbTk/RectangleUtil.hh"
+#include "FbTk/Geometry.hh"
 #include "FbCommands.hh"
 #ifdef USE_SYSTRAY
 #include "SystemTray.hh"
@@ -1828,7 +1828,7 @@ void BScreen::placeInvisibleWindows(bool include_docks) {
             int j;
             for (j = 0; j < numHeads(); ++j) {
                 XineramaHeadInfo& hi = m_xinerama.heads[j];
-                if (FbTk::RectangleUtil::overlapRectangles(hi, w)) {
+                if (FbTk::Geometry::overlapRectangles(hi, w)) {
                     invisible = false;
                     break;
                 }
@@ -1849,7 +1849,7 @@ int BScreen::getHead(int x, int y) const {
 #ifdef XINERAMA
     if (hasXinerama()) {
         for (int i = 0; i < numHeads(); i++) {
-            if (FbTk::RectangleUtil::insideRectangle(m_xinerama.heads[i], x, y)) {
+            if (FbTk::Geometry::insideRectangle(m_xinerama.heads[i], x, y)) {
                 return i+1;
             }
         }
@@ -1966,13 +1966,13 @@ bool BScreen::getHeadsArea(int top, int bottom, int left, int right,
     // RandR order, which is not the Xinerama order when the primary monitor
     // is not the top left one. Take the box around the given heads instead.
     const int mon[WindowState::FULLSCREEN_EDGES] = { top, bottom, left, right };
-    std::vector<FbTk::RectangleUtil::Rect> rects;
+    std::vector<FbTk::Geometry::Rect> rects;
     for (int i = 0; i < WindowState::FULLSCREEN_EDGES; ++i) {
-        rects.push_back(FbTk::RectangleUtil::Rect{
+        rects.push_back(FbTk::Geometry::Rect{
                 getHeadX(mon[i]), getHeadY(mon[i]),
                 getHeadWidth(mon[i]), getHeadHeight(mon[i]) });
     }
-    const FbTk::RectangleUtil::Rect box = FbTk::RectangleUtil::boundingRectangle(rects);
+    const FbTk::Geometry::Rect box = FbTk::Geometry::boundingRectangle(rects);
     x = box.x;
     y = box.y;
     w = box.width;

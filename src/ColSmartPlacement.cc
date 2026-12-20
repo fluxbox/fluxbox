@@ -26,7 +26,7 @@
 #include "ScreenPlacement.hh"
 #include "Window.hh"
 
-#include "FbTk/RectangleUtil.hh"
+#include "FbTk/Geometry.hh"
 
 bool ColSmartPlacement::placeWindow(const FluxboxWindow &win, int head,
                                     int &place_x, int &place_y) {
@@ -109,7 +109,7 @@ bool ColSmartPlacement::placeWindow(const FluxboxWindow &win, int head,
                 int curr_w = (*it)->width()  + bw + (*it)->widthOffset();
                 int curr_h = (*it)->height() + bw + (*it)->heightOffset();
 
-                if (FbTk::RectangleUtil::overlapRectangles(
+                if (FbTk::Geometry::overlapRectangles(
                         curr_x, curr_y, curr_w, curr_h,
                         test_x, test_y, win_w, win_h)) {
                     // this window is in the way

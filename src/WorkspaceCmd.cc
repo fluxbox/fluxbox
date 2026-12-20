@@ -36,7 +36,7 @@
 
 #include "FbTk/KeyUtil.hh"
 #include "FbTk/CommandParser.hh"
-#include "FbTk/RectangleUtil.hh"
+#include "FbTk/Geometry.hh"
 #include "FbTk/stringstream.hh"
 #include "FbTk/StringUtil.hh"
 
@@ -456,8 +456,8 @@ void ArrangeWindowsCmd::execute() {
     }
 
 
-    using FbTk::RectangleUtil::Rect;
-    using FbTk::RectangleUtil::gridCell;
+    using FbTk::Geometry::Rect;
+    using FbTk::Geometry::gridCell;
 
     // the work area of the head. the stacked modes split it into the half
     // of the main window and the half the other windows are tiled in, which
@@ -554,7 +554,7 @@ void ArrangeWindowsCmd::execute() {
                 const int fw = static_cast<int>(f.width()) + fbw2;
                 const int fh = static_cast<int>(f.height()) + fbw2;
 
-                const long long in_cell = FbTk::RectangleUtil::overlapArea(
+                const long long in_cell = FbTk::Geometry::overlapArea(
                         cell.x, cell.y, cell.width, cell.height,
                         f.x(), f.y(), fw, fh);
                 const long long size = std::max(static_cast<long long>(fw) * fh, 1LL);

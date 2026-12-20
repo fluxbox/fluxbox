@@ -25,7 +25,7 @@
 #include "Window.hh"
 #include "Screen.hh"
 
-#include "FbTk/RectangleUtil.hh"
+#include "FbTk/Geometry.hh"
 
 namespace {
 
@@ -207,7 +207,7 @@ bool MinOverlapPlacement::placeWindow(const FluxboxWindow &win, int head,
 
             getWindowDimensions(*(*it), left, top, right, bottom);
 
-            overlap += FbTk::RectangleUtil::overlapArea(
+            overlap += FbTk::Geometry::overlapArea(
                     left, top, right - left, bottom - top,
                     ar_it->x, ar_it->y, win_w, win_h);
 

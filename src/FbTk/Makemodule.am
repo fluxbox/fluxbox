@@ -80,6 +80,8 @@ libFbTk_a_SOURCES = \
 	src/FbTk/FontImp.hh \
 	src/FbTk/GContext.cc \
 	src/FbTk/GContext.hh \
+	src/FbTk/Geometry.cc \
+	src/FbTk/Geometry.hh \
 	src/FbTk/I18n.cc \
 	src/FbTk/I18n.hh \
 	src/FbTk/ITypeAheadable.hh \
@@ -119,8 +121,6 @@ libFbTk_a_SOURCES = \
 	src/FbTk/Parser.hh \
 	src/FbTk/PixmapWithMask.hh \
 	src/FbTk/RadioMenuItem.hh \
-	src/FbTk/RectangleUtil.cc \
-	src/FbTk/RectangleUtil.hh \
 	src/FbTk/RefCount.hh \
 	src/FbTk/RefCount.cc \
 	src/FbTk/RegExp.cc \

@@ -1,4 +1,4 @@
-// RectangleUtil.cc for FbTk - Fluxbox Toolkit
+// Geometry.cc for FbTk - Fluxbox Toolkit
 // Copyright (c) 2026 Mathias Gumz (akira at fluxbox dot org)
 //
 // Permission is hereby granted, free of charge, to any person obtaining a
@@ -19,12 +19,12 @@
 // FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-#include "RectangleUtil.hh"
+#include "Geometry.hh"
 
 #include <algorithm>
 
 namespace FbTk {
-namespace RectangleUtil {
+namespace Geometry {
 
 bool insideRectangle(int x, int y, int width, int height, int px, int py) {
 
@@ -211,5 +211,5 @@ Rect boundingRectangle(const std::vector<Rect> &rects) {
     return Rect{ x1, y1, x2 - x1, y2 - y1 };
 }
 
-} // namespace RectangleUtil
+} // namespace Geometry
 } // namespace FbTk

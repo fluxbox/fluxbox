@@ -2,8 +2,8 @@ check_PROGRAMS= \
 	testDemandAttention \
 	testFont \
 	testFullscreen \
+	testGeometry \
 	testKeys \
-	testRectangleUtil \
 	testStringUtil \
 	testTexture
 
@@ -43,6 +43,12 @@ testFullscreen_CPPFLAGS = \
 testFullscreen_SOURCES = \
 	src/tests/fullscreentest.cc
 
+testGeometry_SOURCES = \
+	src/tests/testGeometry.cc
+testGeometry_CPPFLAGS = \
+	$(AM_CPPFLAGS) \
+	-I$(top_srcdir)/src
+
 testKeys_LDADD = \
 	libFbTk.a \
 	$(FONTCONFIG_LIBS) \
@@ -54,12 +60,6 @@ testKeys_CPPFLAGS = \
 	-I$(src_incdir)
 testKeys_SOURCES = \
 	src/tests/testKeys.cc
-
-testRectangleUtil_SOURCES = \
-	src/tests/testRectangleUtil.cc
-testRectangleUtil_CPPFLAGS = \
-	$(AM_CPPFLAGS) \
-	-I$(top_srcdir)/src
 
 testStringUtil_SOURCES = \
 	src/tests/StringUtiltest.cc

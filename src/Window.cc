@@ -44,7 +44,7 @@
 #include "FocusControl.hh"
 #include "IconButton.hh"
 #include "ScreenPlacement.hh"
-#include "FbTk/RectangleUtil.hh"
+#include "FbTk/Geometry.hh"
 #include "Debug.hh"
 
 #include "FbTk/StringUtil.hh"
@@ -229,7 +229,7 @@ bool isWindowVisibleOnSomeHeadOrScreen(FluxboxWindow const& w) {
     if (w.screen().hasXinerama()) { // xinerama available => use head info
         return (0 != w.screen().getHead(real_x, real_y)); // if visible on some head
     }
-    return FbTk::RectangleUtil::insideRectangle(0, 0, w.screen().width(), w.screen().height(), real_x, real_y);
+    return FbTk::Geometry::insideRectangle(0, 0, w.screen().width(), w.screen().height(), real_x, real_y);
 }
 
 class SetClientCmd:public FbTk::Command<void> {
@@ -1651,7 +1651,7 @@ bool FluxboxWindow::coversHead(int head) const {
         return false;
     }
 
-    return FbTk::RectangleUtil::overlapRectangles(
+    return FbTk::Geometry::overlapRectangles(
             frame().x(), frame().y(), frame().width(), frame().height(),
             screen().getHeadX(head), screen().getHeadY(head),
             screen().getHeadWidth(head), screen().getHeadHeight(head));
@@ -3007,7 +3007,7 @@ void FluxboxWindow::leaveNotifyEvent(XCrossingEvent &ev) {
 
     // still inside? the frame's border lies outside its width and height
     const int bw2 = 2 * frame().window().borderWidth();
-    if (FbTk::RectangleUtil::insideRectangle(frame().x(), frame().y(),
+    if (FbTk::Geometry::insideRectangle(frame().x(), frame().y(),
             static_cast<int>(frame().width()) + bw2,
             static_cast<int>(frame().height()) + bw2,
             ev.x_root, ev.y_root)) {
