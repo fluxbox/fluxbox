@@ -35,33 +35,37 @@ bool insideRectangle(int x, int y, int width, int height, int px, int py) {
         py < (y + height);
 }
 
+Rect intersection(const Rect &a, const Rect &b) {
+
+    // the overlap region, if any, spans from the larger left/top edge to
+    // the smaller right/bottom edge; x + width is one past the last
+    // column, so rectangles that only share an edge don't overlap
+    const int left = std::max(a.x, b.x);
+    const int top = std::max(a.y, b.y);
+    const int right = std::min(a.x + a.width, b.x + b.width);
+    const int bottom = std::min(a.y + a.height, b.y + b.height);
+    if (right <= left || bottom <= top) {
+        return Rect{ 0, 0, 0, 0 };
+    }
+    return Rect{ left, top, right - left, bottom - top };
+}
+
 bool overlapRectangles(
         int ax, int ay, int awidth, int aheight,
         int bx, int by, int bwidth, int bheight) {
 
-    // x + width is one past the last column, so rectangles that only
-    // share an edge don't overlap
-    bool do_not_overlap =
-        ax >= (bx + bwidth) ||
-        bx >= (ax + awidth) ||
-        ay >= (by + bheight) ||
-        by >= (ay + aheight);
-
-    return !do_not_overlap;
+    const Rect r = intersection(Rect{ ax, ay, awidth, aheight },
+                                Rect{ bx, by, bwidth, bheight });
+    return r.width > 0;
 }
 
 int overlapArea(
         int ax, int ay, int awidth, int aheight,
         int bx, int by, int bwidth, int bheight) {
 
-    // the overlap region, if any, spans from the larger left/top edge to
-    // the smaller right/bottom edge
-    const int w = std::min(ax + awidth, bx + bwidth) - std::max(ax, bx);
-    const int h = std::min(ay + aheight, by + bheight) - std::max(ay, by);
-    if (w <= 0 || h <= 0) {
-        return 0;
-    }
-    return w * h;
+    const Rect r = intersection(Rect{ ax, ay, awidth, aheight },
+                                Rect{ bx, by, bwidth, bheight });
+    return r.width * r.height;
 }
 
 namespace {

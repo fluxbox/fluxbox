@@ -47,7 +47,8 @@ bool insideBorder(const RectangleLike& rect,
 
 
 /*
- * Determines if rectangle 'a' overlaps rectangle 'b'
+ * Determines if rectangle 'a' overlaps rectangle 'b', i.e. if their
+ * intersection() is not empty. An empty rectangle overlaps nothing.
  * @returns true if 'a' overlaps 'b'
  *
  *    outside              overlap situations
@@ -80,8 +81,9 @@ bool overlapRectangles(const RectangleLikeA& a, const RectangleLikeB& b) {
 }
 
 /*
- * The area of the region where rectangle 'a' overlaps rectangle 'b'
- * @returns the area, 0 if 'a' does not overlap 'b' (see overlapRectangles())
+ * The area of the region where rectangle 'a' overlaps rectangle 'b', i.e.
+ * of their intersection()
+ * @returns the area, 0 if 'a' does not overlap 'b'
  */
 int overlapArea(
         int ax, int ay, int awidth, int aheight,
@@ -105,6 +107,15 @@ int overlapArea(const RectangleLikeA& a, const RectangleLikeB& b) {
 struct Rect {
     int x, y, width, height;
 };
+
+/*
+ * The region where 'a' and 'b' overlap; overlapRectangles() and
+ * overlapArea() are based on it. Right and bottom edges are exclusive, so
+ * rectangles that only touch don't overlap.
+ * @returns the region, or one with width == height == 0 if 'a' and 'b'
+ *          don't overlap
+ */
+Rect intersection(const Rect &a, const Rect &b);
 
 /*
  * The largest rectangle (by area) that is free in a set of regions, e.g.

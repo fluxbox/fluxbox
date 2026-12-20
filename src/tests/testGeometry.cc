@@ -151,6 +151,7 @@ int test_overlapRectangles() {
         { { 0, 0, 8, 8 }, {  0, 9, 5, 8 }, false }, // b completely up above a
         { { 0, 0, 8, 8 }, {  8, 0, 5, 8 }, false }, // b touches a's right edge
         { { 0, 0, 8, 8 }, {  0, 8, 5, 8 }, false }, // b touches a's bottom edge
+        { { 0, 0, 8, 8 }, {  3, 3, 0, 3 }, false }, // b is empty, inside a
     };
 
 
@@ -191,6 +192,7 @@ int test_overlapArea() {
         { { 0, 0, 8, 8 }, {  8, 0, 5, 8 },  0 }, // b touches a's right edge
         { { 0, 0, 8, 8 }, {  0, 8, 5, 8 },  0 }, // b touches a's bottom edge
         { { 0, 0, 8, 8 }, { 20,20, 5, 5 },  0 }, // b far off, both axes
+        { { 0, 0, 8, 8 }, {  3, 3, 0, 3 },  0 }, // b is empty, inside a
     };
 
     int failed = 0;
@@ -209,6 +211,53 @@ int test_overlapArea() {
                 t.b.x() + t.b.width(),
                 t.b.y() + t.b.height(),
                 ab, ba, ok ? "ok" : "failed");
+        if (!ok) {
+            ++failed;
+        }
+    }
+
+    printf("done.\n");
+
+    return failed;
+}
+
+
+int test_intersection() {
+
+    printf("testing FbTk::Geometry::intersection()\n");
+
+    typedef FbTk::Geometry::Rect R;
+
+    struct _t {
+        const char *what;
+        R a;
+        R b;
+        R truth;
+    };
+
+    const _t tests[] = {
+        { "equal",          { 0, 0, 8, 8 }, {  0, 0, 8, 8 }, { 0, 0, 8, 8 } },
+        { "b inside a",     { 0, 0, 8, 8 }, {  3, 3, 3, 3 }, { 3, 3, 3, 3 } },
+        { "one corner",     { 0, 0, 8, 8 }, {  4, 4, 8, 8 }, { 4, 4, 4, 4 } },
+        { "across",         { 0, 0, 8, 8 }, {  4,-1, 2, 9 }, { 4, 0, 2, 8 } },
+        { "left of a",      { 0, 0, 8, 8 }, { -8, 0, 5, 8 }, { 0, 0, 0, 0 } },
+        { "touches right",  { 0, 0, 8, 8 }, {  8, 0, 5, 8 }, { 0, 0, 0, 0 } },
+        { "touches bottom", { 0, 0, 8, 8 }, {  0, 8, 5, 8 }, { 0, 0, 0, 0 } },
+        { "b empty",        { 0, 0, 8, 8 }, {  3, 3, 0, 3 }, { 0, 0, 0, 0 } },
+    };
+
+    int failed = 0;
+    for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
+        const _t &t = tests[i];
+        const R ab = FbTk::Geometry::intersection(t.a, t.b);
+        const R ba = FbTk::Geometry::intersection(t.b, t.a);
+        const bool ok =
+            ab.x == t.truth.x && ab.y == t.truth.y &&
+            ab.width == t.truth.width && ab.height == t.truth.height &&
+            ba.x == ab.x && ba.y == ab.y &&
+            ba.width == ab.width && ba.height == ab.height;
+        printf("  %u: %s: %d,%d %dx%d: %s\n", i, t.what,
+                ab.x, ab.y, ab.width, ab.height, ok ? "ok" : "failed");
         if (!ok) {
             ++failed;
         }
@@ -404,6 +453,7 @@ int main(int argc, char **argv) {
     failed += test_insideBorder();
     failed += test_overlapRectangles();
     failed += test_overlapArea();
+    failed += test_intersection();
     failed += test_largestFreeRectangle();
     failed += test_gridCell();
     failed += test_boundingRectangle();
