@@ -46,6 +46,8 @@ using std::max;
 using std::mem_fn;
 using std::string;
 
+using FbTk::Geometry::Point;
+using FbTk::Geometry::Vec2;
 using FbTk::STLUtil::forAll;
 
 namespace {
@@ -1466,9 +1468,8 @@ void FbWinFrame::gravityTranslate(int &x, int &y,
     // We calculate offsets based on the gravity and frame aspects
     // and at the end apply those offsets +ve or -ve depending on 'invert'
 
-    // These will be set to the resulting offsets for adjusting the frame position
-    int x_offset = 0;
-    int y_offset = 0;
+    // This will be set to the resulting offset for adjusting the frame position
+    Vec2 offset = { 0, 0 };
 
     // These are the amount that the frame is larger than the client window
     // Note that the client window's x,y is offset by it's borderWidth, which
@@ -1481,35 +1482,39 @@ void FbWinFrame::gravityTranslate(int &x, int &y,
     int width_diff = 2*bw_diff;
 
     if (win_gravity == SouthWestGravity || win_gravity == SouthGravity ||
-        win_gravity == SouthEastGravity)
-        y_offset = height_diff;
+        win_gravity == SouthEastGravity) {
+        offset.y = height_diff;
+    }
 
     if (win_gravity == WestGravity || win_gravity == CenterGravity ||
-        win_gravity == EastGravity)
-        y_offset = height_diff/2;
+        win_gravity == EastGravity) {
+        offset.y = height_diff/2;
+    }
 
     if (win_gravity == NorthEastGravity || win_gravity == EastGravity ||
-        win_gravity == SouthEastGravity)
-        x_offset = width_diff;
+        win_gravity == SouthEastGravity) {
+        offset.x = width_diff;
+    }
 
     if (win_gravity == NorthGravity || win_gravity == CenterGravity ||
-        win_gravity == SouthGravity)
-        x_offset = width_diff/2;
+        win_gravity == SouthGravity) {
+        offset.x = width_diff/2;
+    }
 
     if (win_gravity == StaticGravity) {
-        x_offset = bw_diff;
-        y_offset = bw_diff - titlebarHeight();
+        offset.x = bw_diff;
+        offset.y = bw_diff - titlebarHeight();
     }
 
     if (invert) {
-        x_offset = -x_offset;
-        y_offset = -y_offset;
+        offset = -offset;
     }
 
-    x += x_offset;
-    y += y_offset;
+    const Point moved = Point{ x, y } + offset;
+    x = moved.x;
+    y = moved.y;
 
-    if (move_frame && (x_offset != 0 || y_offset != 0)) {
+    if (move_frame && offset != Vec2{ 0, 0 }) {
         move(x, y);
     }
 }

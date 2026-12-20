@@ -219,10 +219,34 @@ Point center(const Rect &r) {
     return Point{ r.x + r.width / 2, r.y + r.height / 2 };
 }
 
+Vec2 operator-(const Point &a, const Point &b) {
+    return Vec2{ a.x - b.x, a.y - b.y };
+}
+
+Point operator+(const Point &p, const Vec2 &v) {
+    return Point{ p.x + v.x, p.y + v.y };
+}
+
+Vec2 operator-(const Vec2 &v) {
+    return Vec2{ -v.x, -v.y };
+}
+
+bool operator==(const Vec2 &a, const Vec2 &b) {
+    return a.x == b.x && a.y == b.y;
+}
+
+bool operator!=(const Vec2 &a, const Vec2 &b) {
+    return !(a == b);
+}
+
+long long squareLength(const Vec2 &v) {
+    const long long x = v.x;
+    const long long y = v.y;
+    return x * x + y * y;
+}
+
 long long squareDistance(const Point &a, const Point &b) {
-    const long long dx = static_cast<long long>(b.x) - a.x;
-    const long long dy = static_cast<long long>(b.y) - a.y;
-    return dx * dx + dy * dy;
+    return squareLength(b - a);
 }
 
 } // namespace Geometry

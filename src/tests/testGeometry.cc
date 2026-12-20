@@ -520,6 +520,50 @@ int test_squareDistance() {
 }
 
 
+int test_vec2() {
+
+    printf("testing FbTk::Geometry::Vec2\n");
+
+    using FbTk::Geometry::Point;
+    using FbTk::Geometry::Vec2;
+    using FbTk::Geometry::squareLength;
+
+    struct _t {
+        const char *what;
+        bool ok;
+    };
+
+    const Point a = { 10, 20 };
+    const Point b = { 13, 16 };
+    const Vec2 d = b - a;
+
+    const _t tests[] = {
+        { "point - point", d == Vec2{ 3, -4 } },
+        { "point + (point - point)", (a + d).x == b.x && (a + d).y == b.y },
+        { "negation", -d == Vec2{ -3, 4 } },
+        { "zero", a - a == Vec2{ 0, 0 } },
+        { "not equal", d != Vec2{ 3, 4 } },
+        { "squareLength 3-4-5", squareLength(d) == 25 },
+        // 2 * 100000^2 doesn't fit into 32 bits
+        { "squareLength beyond int",
+          squareLength(Vec2{ 100000, -100000 }) == 20000000000LL },
+    };
+
+    int failed = 0;
+    for (unsigned int i = 0; i < sizeof(tests)/sizeof(_t); ++i) {
+        const _t &t = tests[i];
+        printf("  %u: %s: %s\n", i, t.what, t.ok ? "ok" : "failed");
+        if (!t.ok) {
+            ++failed;
+        }
+    }
+
+    printf("done.\n");
+
+    return failed;
+}
+
+
 int main(int argc, char **argv) {
 
     int failed = 0;
@@ -533,6 +577,7 @@ int main(int argc, char **argv) {
     failed += test_boundingRectangle();
     failed += test_center();
     failed += test_squareDistance();
+    failed += test_vec2();
 
     return failed ? 1 : 0;
 }

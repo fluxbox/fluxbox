@@ -108,6 +108,24 @@ struct Point {
     int x, y;
 };
 
+/// A displacement, e.g. an offset or how far the pointer moved: the
+/// difference of two Points.
+struct Vec2 {
+    int x, y;
+};
+
+/// The displacement from 'b' to 'a'.
+Vec2 operator-(const Point &a, const Point &b);
+
+/// 'p' moved by 'v'.
+Point operator+(const Point &p, const Vec2 &v);
+
+/// 'v' in the opposite direction.
+Vec2 operator-(const Vec2 &v);
+
+bool operator==(const Vec2 &a, const Vec2 &b);
+bool operator!=(const Vec2 &a, const Vec2 &b);
+
 /// A plain rectangle, for callers without a rectangle-like type of their own.
 struct Rect {
     int x, y, width, height;
@@ -159,6 +177,12 @@ Rect boundingRectangle(const std::vector<Rect> &rects);
  * The center of rectangle 'r', rounded towards its top left corner.
  */
 Point center(const Rect &r);
+
+/*
+ * The square of the length of 'v', e.g. to compare distances without
+ * taking a root. Wide enough for any displacement on an X screen.
+ */
+long long squareLength(const Vec2 &v);
 
 /*
  * The square of the distance between 'a' and 'b', e.g. to find the nearest
