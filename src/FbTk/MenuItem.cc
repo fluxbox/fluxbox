@@ -48,7 +48,9 @@ MenuItem::MenuItem()
       m_enabled(true),
       m_selected(false),
       m_close_on_click(true),
-      m_toggle_item(false)
+      m_toggle_item(false),
+      m_mark_drawn(false),
+      m_mark_selected(false)
 { }
 
 MenuItem::MenuItem(const BiDiString &label)
@@ -58,7 +60,9 @@ MenuItem::MenuItem(const BiDiString &label)
       m_enabled(true),
       m_selected(false),
       m_close_on_click(true),
-      m_toggle_item(false)
+      m_toggle_item(false),
+      m_mark_drawn(false),
+      m_mark_selected(false)
 { }
 
 MenuItem::MenuItem(const BiDiString &label, Menu &host_menu)
@@ -68,7 +72,9 @@ MenuItem::MenuItem(const BiDiString &label, Menu &host_menu)
       m_enabled(true),
       m_selected(false),
       m_close_on_click(true),
-      m_toggle_item(false)
+      m_toggle_item(false),
+      m_mark_drawn(false),
+      m_mark_selected(false)
 { }
 
 MenuItem::MenuItem(const BiDiString &label, RefCount<Command<void> > &cmd, Menu *menu)
@@ -79,7 +85,9 @@ MenuItem::MenuItem(const BiDiString &label, RefCount<Command<void> > &cmd, Menu 
       m_enabled(true),
       m_selected(false),
       m_close_on_click(true),
-      m_toggle_item(false)
+      m_toggle_item(false),
+      m_mark_drawn(false),
+      m_mark_selected(false)
 { }
 
 MenuItem::MenuItem(const BiDiString &label, Menu *submenu, Menu *host_menu)
@@ -89,7 +97,9 @@ MenuItem::MenuItem(const BiDiString &label, Menu *submenu, Menu *host_menu)
       m_enabled(true),
       m_selected(false),
       m_close_on_click(true),
-      m_toggle_item(false)
+      m_toggle_item(false),
+      m_mark_drawn(false),
+      m_mark_selected(false)
 { }
 
 MenuItem::~MenuItem() { }
@@ -284,20 +294,18 @@ void MenuItem::draw(FbDrawable &draw,
 
     GC gc = (highlight) ? theme->hiliteTextGC().gc() :
         theme->frameTextGC().gc();
-    int sel_x = x;
-    int sel_y = y;
+    const Geometry::Rect mark = markArea(theme, x, y, width, height);
+    int sel_x = mark.x;
+    int sel_y = mark.y;
     int item_pm_height = static_cast<int>(theme->itemHeight());
 
-    if (theme->bulletPos() == FbTk::RIGHT)
-        sel_x += static_cast<int>(width) - h - bevel;
+    // the toggle mark is foreground: it changes with the item's state.
+    // Menu::drawItem() draws it into the frame background too, after
+    // keeping what is under it (saveMarkBackground())
+    if (draw_foreground && isToggleItem()) {
 
-
-    // 'draw_foreground' was used to decide if to draw the toggleitem.
-    // somehow(tm) this lead to not rendering the toggleitem on bringing
-    // up the menu. it would be rendered once the user highlights the item,
-    // but not before. i removed the check against 'draw_foreground' and
-    // thus make it an unused variable.
-    if (isToggleItem()) {
+        m_mark_drawn = true;
+        m_mark_selected = isSelected();
 
         const PixmapWithMask *pm = 0;
 
@@ -479,6 +487,54 @@ unsigned int MenuItem::width(const FbTk::ThemeProxy<MenuTheme> &theme) const {
                                 std::max(theme->frameFont().textWidth(label()),
                                          theme->hiliteFont().textWidth(label()));
     return m_icon.get() == 0 ? normal : normal + icon_width;
+}
+
+Geometry::Rect MenuItem::markArea(const FbTk::ThemeProxy<MenuTheme> &theme,
+                                  int x, int y,
+                                  unsigned int width,
+                                  unsigned int height) const {
+    const int h = static_cast<int>(height);
+    const int side = static_cast<int>(theme->itemHeight());
+    Geometry::Rect area = { x, y, side, side };
+    if (theme->bulletPos() == FbTk::RIGHT) {
+        area.x += static_cast<int>(width) - h -
+            static_cast<int>(theme->bevelWidth());
+    }
+    return area;
+}
+
+void MenuItem::saveMarkBackground(const FbDrawable &src, GC gc,
+                                  const Geometry::Rect &area) {
+    if (area.width <= 0 || area.height <= 0) {
+        m_mark_background.reset(0);
+        return;
+    }
+    FbPixmap *pm = m_mark_background.get();
+    if (pm == 0 || Geometry::size(*pm) != Geometry::size(area) ||
+        pm->depth() != src.depth()) {
+        pm = new FbPixmap(src, static_cast<unsigned int>(area.width),
+                          static_cast<unsigned int>(area.height),
+                          src.depth());
+        m_mark_background.reset(pm);
+    }
+    pm->copyArea(src.drawable(), gc, area.x, area.y, 0, 0,
+                 pm->width(), pm->height());
+}
+
+void MenuItem::restoreMarkBackground(FbDrawable &dest, GC gc,
+                                     const Geometry::Rect &area) const {
+    const FbPixmap *pm = m_mark_background.get();
+    if (pm == 0 || pm->drawable() == 0 ||
+        Geometry::size(*pm) != Geometry::size(area) ||
+        pm->depth() != dest.depth()) {
+        return;
+    }
+    dest.copyArea(pm->drawable(), gc, 0, 0, area.x, area.y,
+                  pm->width(), pm->height());
+}
+
+bool MenuItem::markOutdated() const {
+    return m_mark_drawn && m_mark_selected != isSelected();
 }
 
 void MenuItem::updateTheme(const FbTk::ThemeProxy<MenuTheme> &theme) {

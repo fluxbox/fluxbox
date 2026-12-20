@@ -806,11 +806,29 @@ int Menu::drawItem(FbDrawable &drawable, unsigned int index,
     int item_x = (column * m_item_w);
     int item_y = (row * theme()->itemHeight());
 
-    if (exclusive_drawable)
+    if (exclusive_drawable) {
         item_x = item_y = 0;
+        item->draw(drawable, theme(), highlight,
+                   true, true, // draw fg, draw bg
+                   item_x, item_y,
+                   m_item_w, theme()->itemHeight());
+        return item_y;
+    }
 
+    // 'drawable' becomes the frame background: keep what is under the
+    // toggle mark before drawing it, clearItem() needs it to take the mark
+    // away again once the item changes its state
     item->draw(drawable, theme(), highlight,
-               exclusive_drawable, true, // draw fg, draw bg
+               false, true, // draw bg only
+               item_x, item_y,
+               m_item_w, theme()->itemHeight());
+    if (item->isToggleItem()) {
+        const Geometry::Rect mark = item->markArea(theme(), item_x, item_y,
+                m_item_w, theme()->itemHeight());
+        item->saveMarkBackground(drawable, theme()->frameTextGC().gc(), mark);
+    }
+    item->draw(drawable, theme(), highlight,
+               true, false, // draw fg only
                item_x, item_y,
                m_item_w, theme()->itemHeight());
 
@@ -954,6 +972,9 @@ void Menu::buttonReleaseEvent(XButtonEvent &re) {
                 re.x > ix && re.x < (signed) (ix + m_item_w) &&
                 re.y > iy && re.y < (signed) (iy + theme()->itemHeight())) {
                 m_items[w]->click(re.button, re.time, re.state);
+                // the click may have changed other items as well, e.g. the
+                // radio item selected before
+                redrawChangedMarks();
             } else {
                 int old = m_active_index;
                 m_active_index = w;
@@ -1323,6 +1344,14 @@ void Menu::clearItem(int index, bool clear, int search_index) {
             m_frame.win.clearArea(item_x, item_y, item_w, item_h);
         }
 
+        // the frame background holds the mark of the last rebuild
+        if (m_items[index]->isToggleItem()) {
+            const Geometry::Rect mark = m_items[index]->markArea(theme(),
+                    item_x, item_y, item_w, item_h);
+            m_items[index]->restoreMarkBackground(m_frame.win,
+                    theme()->frameTextGC().gc(), mark);
+        }
+
         m_items[index]->draw(m_frame.win, theme(), highlight,
                 true, false, item_x, item_y,
                 item_w, item_h);
@@ -1336,6 +1365,15 @@ void Menu::clearItem(int index, bool clear, int search_index) {
 }
 
 // Area must have been cleared before calling highlight
+void Menu::redrawChangedMarks() {
+    // the list may have changed since the click: go over it as it is now
+    for (size_t i = 0; i < m_items.size(); ++i) {
+        if (m_items[i] != 0 && m_items[i]->markOutdated()) {
+            clearItem(static_cast<int>(i));
+        }
+    }
+}
+
 void Menu::highlightItem(int index) {
 
     // ensure we do not divide by 0 and thus cause a SIGFPE

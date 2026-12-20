@@ -27,6 +27,7 @@
 #include "PixmapWithMask.hh"
 #include "ITypeAheadable.hh"
 #include "FbString.hh"
+#include "Geometry.hh"
 
 #include <memory>
 
@@ -89,6 +90,34 @@ public:
                       int x, int y,
                       unsigned int width, unsigned int height) const;
     virtual void updateTheme(const FbTk::ThemeProxy<MenuTheme> &theme);
+
+    /// the square draw() puts the toggle mark into, for an item drawn at
+    /// x, y with the given size
+    Geometry::Rect markArea(const FbTk::ThemeProxy<MenuTheme> &theme,
+                            int x, int y,
+                            unsigned int width, unsigned int height) const;
+    /**
+       The menu draws the toggle mark into its frame background. To show a
+       state change without rebuilding that background, it keeps what was
+       under the mark before it was drawn and puts that back first.
+       @param src the drawable becoming the frame background, item drawn
+                  without its mark
+       @param area from markArea()
+    */
+    void saveMarkBackground(const FbDrawable &src, GC gc,
+                            const Geometry::Rect &area);
+    /// copies what saveMarkBackground() kept to 'area' of 'dest'; does
+    /// nothing if nothing of that size was kept
+    void restoreMarkBackground(FbDrawable &dest, GC gc,
+                               const Geometry::Rect &area) const;
+    /**
+       The state behind a toggle item can change without the item being
+       told, e.g. the radio item that was selected before another one got
+       clicked. draw() records the state it drew the mark in.
+       @returns true if the mark was drawn and isSelected() differs now
+    */
+    bool markOutdated() const;
+
     /**
        Called when the item was clicked with a specific button
        @param button the button number
@@ -111,6 +140,8 @@ private:
     RefCount<Command<void> > m_command; ///< command to be executed
     bool m_enabled, m_selected;
     bool m_close_on_click, m_toggle_item;
+    /// the toggle state the mark was last drawn in, see markOutdated()
+    mutable bool m_mark_drawn, m_mark_selected;
 
     struct Icon {
         std::unique_ptr<PixmapWithMask> pixmap;
@@ -127,6 +158,9 @@ private:
     };
     const PixmapWithMask *scaledIcon(int box) const;
     mutable std::unique_ptr<ScaledIcon> m_scaled_icon;
+
+    /// the frame background under the toggle mark, see saveMarkBackground()
+    std::unique_ptr<FbPixmap> m_mark_background;
 };
 
 } // end namespace FbTk

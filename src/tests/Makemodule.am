@@ -4,6 +4,7 @@ check_PROGRAMS= \
 	testFullscreen \
 	testGeometry \
 	testKeys \
+	testMenuToggle \
 	testStringUtil \
 	testTexture
 
@@ -60,6 +61,21 @@ testKeys_CPPFLAGS = \
 	-I$(src_incdir)
 testKeys_SOURCES = \
 	src/tests/testKeys.cc
+
+testMenuToggle_LDADD = \
+	libFbTk.a \
+	$(FONTCONFIG_LIBS) \
+	$(FRIBIDI_LIBS) \
+	$(IMLIB2_LIBS) \
+	$(XEXT_LIBS) \
+	$(XFT_LIBS) \
+	$(XPM_LIBS) \
+	$(XRENDER_LIBS)
+testMenuToggle_CPPFLAGS = \
+	$(AM_CPPFLAGS) \
+	-I$(src_incdir)
+testMenuToggle_SOURCES = \
+	src/tests/testMenuToggle.cc
 
 testStringUtil_SOURCES = \
 	src/tests/StringUtiltest.cc

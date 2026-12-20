@@ -169,6 +169,8 @@ protected:
                  bool highlight = false,
                  bool exclusive_drawable = false);
     void clearItem(int index, bool clear = true, int search_index = -1);
+    /// redraws the toggle items whose state changed since they were drawn
+    void redrawChangedMarks();
     void highlightItem(int index);
     virtual void redrawTitle(FbDrawable &pm);
     virtual void redrawFrame(FbDrawable &pm);
