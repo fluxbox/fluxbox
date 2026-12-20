@@ -124,10 +124,40 @@ void FluxboxCli::showInfo(ostream &ostr) {
 #endif // HAVE_IMLIB2
         "IMLIB2" << endl <<
 
+        // heads from RandR 1.5 monitors where Xinerama is missing
+#ifndef HAVE_RANDR_MONITORS
+        NOT <<
+#endif // HAVE_RANDR_MONITORS
+        "MONITORS" << endl <<
+
+        // monitors as separate heads, from either source: without
+        // Xinerama this still works with RandR 1.5 monitors
+#if !defined(XINERAMA) && !defined(HAVE_RANDR_MONITORS)
+        NOT <<
+#endif
+        "MULTIMONITOR" <<
+#if defined(XINERAMA) && defined(HAVE_RANDR_MONITORS)
+        " (Xinerama, RandR 1.5)" <<
+#elif defined(XINERAMA)
+        " (Xinerama)" <<
+#elif defined(HAVE_RANDR_MONITORS)
+        " (RandR 1.5)" <<
+#endif
+        endl <<
+
 #ifndef NLS
         NOT<<
 #endif // NLS
         "NLS" << endl <<
+
+#ifndef HAVE_RANDR
+        NOT <<
+#endif
+        "RANDR" <<
+#ifdef HAVE_RANDR1_2
+        "1.2" <<
+#endif
+        endl <<
 
 #ifndef REMEMBER
         NOT <<
@@ -159,15 +189,6 @@ void FluxboxCli::showInfo(ostream &ostr) {
         NOT <<
 #endif // USE_TOOLBAR
         "TOOLBAR" << endl <<
-
-#ifndef HAVE_RANDR
-        NOT <<
-#endif
-        "RANDR" <<
-#ifdef HAVE_RANDR1_2
-        "1.2" <<
-#endif
-        endl <<
 
 #ifndef USE_XFT
         NOT <<

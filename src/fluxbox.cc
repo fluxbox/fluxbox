@@ -848,6 +848,18 @@ void Fluxbox::handleEvent(XEvent * const e) {
 
     }
         break;
+    case ConfigureNotify: {
+        // the root window itself, not a child of it: xrandr --setmonitor
+        // and --delmonitor change the heads with no RandR event
+        // (searchScreen() would also match the clients, and ask the server)
+        for (BScreen *screen : m_screens) {
+            if (screen && screen->rootWindow() == e->xconfigure.window) {
+                screen->updateSize();
+                break;
+            }
+        }
+    }
+        break;
     case MapRequest: {
 
         fbdbg<<"MapRequest for 0x"<<hex<<e->xmaprequest.window<<dec<<endl;

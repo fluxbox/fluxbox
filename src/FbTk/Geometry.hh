@@ -180,6 +180,20 @@ Rect gridCell(const Rect &area, unsigned int rows, unsigned int cols,
 Rect boundingRectangle(const std::vector<Rect> &rects);
 
 /*
+ * Determines if rectangle 'a' equals rectangle 'b', e.g. two heads
+ * showing mirrored monitors.
+ * @returns true if x, y, width and height are equal
+ */
+bool equalRectangles(const Rect &a, const Rect &b);
+
+/*
+ * Determines if rectangle 'r' covers any pixel, e.g. a RandR monitor
+ * that is listed although nothing shows it.
+ * @returns true if width and height are both greater than 0
+ */
+bool hasArea(const Rect &r);
+
+/*
  * The center of rectangle 'r', rounded towards its top left corner.
  */
 Point center(const Rect &r);

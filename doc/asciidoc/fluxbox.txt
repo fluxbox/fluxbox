@@ -71,7 +71,9 @@ OPTIONS
     Display command line options.
 *-i*, *-info*::
     Display useful information concerning the defaults and compiled-in
-    options.
+    options. *MULTIMONITOR* tells whether fluxbox treats monitors as separate
+    heads and where it learns about them: Xinerama, RandR 1.5 or both (see
+    *MULTI-MONITOR*).
 *-log* 'logfile'::
     Starting fluxbox with this option will designate a file in which you
     want to log events to.
@@ -490,7 +492,7 @@ Specifically the setting you may store are:
     when this window is opened there. If not selected, the window will open in
     the background.
 *Head*:;;
-    For xinerama users only, start this window on the current head (or screen).
+    Start this window on the current head (see *MULTI-MONITOR*).
 *Dimensions*:;;
     Record the current window height and width.
 *Position*:;;
@@ -888,6 +890,100 @@ names are (from highest to lowest layer):
 The other way to set the layer for a window is through the `apps' file. This
 method is described in *fluxbox-apps(5)*.
 
+MULTI-MONITOR
+-------------
+Fluxbox places windows, the toolbar and the slit on 'heads': the monitors the
+X server reports. A head shows one or more outputs, the connectors as
+*xrandr*(1) names them, e.g. *eDP-1* or *DP-2*. Heads are numbered from 1; 0
+means all heads, the whole screen. Maximizing, fullscreen, window placement,
+menus and the struts of panels and docks work per head.
+
+Where heads come from::
+    From Xinerama when fluxbox was built with it and the server answers;
+    otherwise from the RandR 1.5 monitors, the list *xrandr --listmonitors*
+    shows. Without either, there is one head: the whole screen. *fluxbox -i*
+    shows *MULTIMONITOR* with the sources the build has; a build without
+    *XINERAMA* still has separate heads through RandR 1.5 *MONITORS*.
+
+Numbering::
+    The heads come in the server's monitor order: the primary monitor first,
+    then monitors defined with *xrandr --setmonitor*, then the others in the
+    order of their CRTCs. A monitor defined as primary (*xrandr --setmonitor*
+    '\*name' ...) comes first even if *xrandr --output* 'X' *--primary* names
+    another output. Servers with RandR 1.5 (xorg-server 1.18 and later)
+    report Xinerama in the same order, so the numbers are the same with heads
+    from either source. Changing the primary monitor renumbers the heads:
+    numbers in *onhead*, *[Head]* in the apps file and key bindings then refer
+    to other monitors, while an output or monitor name in *onhead* stays with
+    its monitor.
+
+Panels and docks::
+    A panel's struts reserve space on the head they touch, not on the whole
+    screen.
+
+Fullscreen across heads::
+    A window can ask to be fullscreen across several heads
+    (_NET_WM_FULLSCREEN_MONITORS, e.g. *mpv --fs-screen=all*). It names the
+    heads by their position in the server's monitor list, counted from 0:
+    head 1 is 0. If the heads don't form a box, the window covers the box
+    around them. When heads are renumbered, the window stays on its
+    monitors and fluxbox publishes their new numbers. Moving the window to a
+    head (*SetHead*, the window menu) ends the span, and so does a monitor
+    it spans going away, moving or changing its size.
+
+What happens when the monitors change:
+
+Monitor plugged in::
+    The server marks the output connected, but shows nothing on it until a
+    tool switches it on (*xrandr --auto*, autorandr, the desktop's display
+    settings). fluxbox adds the head once it is switched on; struts, toolbar
+    and slit follow.
+
+Monitor unplugged, lid closed::
+    The server marks the output disconnected, but keeps the monitor until a
+    tool switches it off. fluxbox keeps the head as long as the server does;
+    windows there stay out of sight. Once the monitor is switched off, its
+    windows move to the closest head, and heads after it get lower numbers:
+    a toolbar or slit set to a head number then moves to the monitor that
+    now has this number. Choose its head again in its menu to save the
+    monitor's name instead.
+
+*xrandr --output* 'X' *--off*::
+    The monitor is gone, the screen may shrink. fluxbox moves its windows to
+    the closest head; heads after it get lower numbers, and a toolbar or slit
+    set to a head number moves with them (see *Monitor unplugged, lid
+    closed*).
+
+*xrandr --output* 'X' *--primary*::
+    'X' moves to the front of the monitor list: it becomes head 1, the other
+    heads are renumbered.
+
+Mirrored outputs (*--same-as*)::
+    One CRTC for both outputs gives one head showing both. Two CRTCs with the
+    same position and size give two heads on top of each other.
+
+*xrandr --setmonitor* 'name' 'geometry' 'outputs'::
+    Defines a monitor, which replaces the monitors of the CRTCs whose outputs
+    it names. With output *none* it adds an area without an output, e.g. to
+    split one large output into halves. Fluxbox re-reads the heads: one large
+    output can be several heads, several outputs can be one head.
+    *xrandr --delmonitor* removes it again.
+
+Tiled display::
+    A panel driven as two or more tiles gives one head per tile, unless the
+    tiles are combined with *xrandr --setmonitor*.
+
+Several X screens (*:0.0*, *:0.1*)::
+    Without *+xinerama* the server has no Xinerama; each X screen gets its
+    heads from RandR, numbered from 1.
+
+*+xinerama* (X screens combined)::
+    The server answers Xinerama itself: the heads come from there, without
+    output names.
+
+Old server (RandR before 1.5) and no Xinerama::
+    One head, the whole screen.
+
 RESOURCES
 ---------
 Usually the *~/.fluxbox/init* resource file is created and maintained by
@@ -983,12 +1079,27 @@ Default:;;
 *workspacename, prevworkspace, nextworkspace, iconbar, prevwindow, nextwindow,
 systemtray, clock*
 
-*session.screen0.{slit|toolbar}.onhead*: 'integer'::
-For those that use xinerama, users can set this value to the number of the
-head where they would like to see the slit and toolbar, starting from 1.
-Setting this to 0 will ignore xinerama information.
+*session.screen0.{slit|toolbar}.onhead*: 'all' | 'primary' | 'integer' | 'name'::
+The head where the slit and toolbar are shown, by number, starting from 1
+(see *MULTI-MONITOR*). Setting this to *all* or 0 uses the whole screen.
+*primary* is the head showing the primary monitor (*xrandr --primary*,
+RandR 1.3 or later), and follows it when another monitor becomes the
+primary. Without a primary monitor it is head 1.
 +
-Default: *0* for slit, *1* for toolbar
+With RandR, this can also be the name of an output, e.g. *eDP-1* or
+*DP-2*, or with RandR 1.5 the name of a monitor (*xrandr --listmonitors*,
+see *xrandr*(1)). If no head goes by the given number or name,
+the slit or toolbar moves to the next one in name order, where numbers in
+names count by value (*DP-2* comes before *DP-10*) and head numbers come
+before output names, wrapping around to head 1 after the last one. It
+moves back once that head or output is there again.
++
+A number names whatever monitor has that number at the moment: it may
+point to another monitor once one is switched off or the primary changes.
+A name stays with its monitor. Choosing a head in the slit's or toolbar's
+head menu saves its name if it has one; *Primary Head* saves *primary*.
++
+Default: *0* for slit, *primary* for toolbar
 
 *session.screen0.iconbar.mode*: 'pattern'::
 This determines which windows will be displayed in the iconbar. Any window
