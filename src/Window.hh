@@ -34,6 +34,7 @@
 #include "FbTk/DefaultValue.hh"
 #include "FbTk/Timer.hh"
 #include "FbTk/FbTime.hh"
+#include "FbTk/Geometry.hh"
 #include "FbTk/EventHandler.hh"
 #include "FbTk/LayerItem.hh"
 #include "FbTk/Signal.hh"
@@ -584,8 +585,10 @@ private:
 
     Display *display; /// display connection
 
-    int m_button_grab_x, m_button_grab_y; // handles last button press event for move
-    int m_last_resize_x, m_last_resize_y; // handles last button press event for resize
+    FbTk::Geometry::Vec2 m_move_grab; // pointer within the frame or the tab button, for moving
+    FbTk::Geometry::Point m_resize_grab; // pointer where resizing started
+    FbTk::Geometry::Point m_last_pointer; // last pointer position while moving or dragging a tab
+    int m_last_resize_x, m_last_resize_y; // position of the resize "window", else of the frame
     int m_last_move_x, m_last_move_y; // handles last pos for non opaque moving
     int m_last_resize_h, m_last_resize_w; // handles height/width for resize "window"
     int resize_base_x, resize_base_y, resize_base_w, resize_base_h; // opaque and transparent resize alignment

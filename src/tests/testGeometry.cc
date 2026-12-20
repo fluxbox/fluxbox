@@ -541,8 +541,10 @@ int test_vec2() {
     const _t tests[] = {
         { "point - point", d == Vec2{ 3, -4 } },
         { "point + (point - point)", (a + d).x == b.x && (a + d).y == b.y },
+        { "point - (point - point)", (b - d).x == a.x && (b - d).y == a.y },
         { "negation", -d == Vec2{ -3, 4 } },
-        { "zero", a - a == Vec2{ 0, 0 } },
+        { "zero is 0,0", Vec2::zero.x == 0 && Vec2::zero.y == 0 },
+        { "zero", a - a == Vec2::zero },
         { "not equal", d != Vec2{ 3, 4 } },
         { "squareLength 3-4-5", squareLength(d) == 25 },
         // 2 * 100000^2 doesn't fit into 32 bits

@@ -1469,7 +1469,7 @@ void FbWinFrame::gravityTranslate(int &x, int &y,
     // and at the end apply those offsets +ve or -ve depending on 'invert'
 
     // This will be set to the resulting offset for adjusting the frame position
-    Vec2 offset = { 0, 0 };
+    Vec2 offset = Vec2::zero;
 
     // These are the amount that the frame is larger than the client window
     // Note that the client window's x,y is offset by it's borderWidth, which
@@ -1514,7 +1514,7 @@ void FbWinFrame::gravityTranslate(int &x, int &y,
     x = moved.x;
     y = moved.y;
 
-    if (move_frame && offset != Vec2{ 0, 0 }) {
+    if (move_frame && offset != Vec2::zero) {
         move(x, y);
     }
 }

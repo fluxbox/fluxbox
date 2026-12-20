@@ -112,6 +112,9 @@ struct Point {
 /// difference of two Points.
 struct Vec2 {
     int x, y;
+
+    /// The zero vector: no displacement.
+    static const Vec2 zero;
 };
 
 /// The displacement from 'b' to 'a'.
@@ -119,6 +122,9 @@ Vec2 operator-(const Point &a, const Point &b);
 
 /// 'p' moved by 'v'.
 Point operator+(const Point &p, const Vec2 &v);
+
+/// 'p' moved back by 'v'.
+Point operator-(const Point &p, const Vec2 &v);
 
 /// 'v' in the opposite direction.
 Vec2 operator-(const Vec2 &v);

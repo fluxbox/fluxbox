@@ -219,12 +219,18 @@ Point center(const Rect &r) {
     return Point{ r.x + r.width / 2, r.y + r.height / 2 };
 }
 
+const Vec2 Vec2::zero = { 0, 0 };
+
 Vec2 operator-(const Point &a, const Point &b) {
     return Vec2{ a.x - b.x, a.y - b.y };
 }
 
 Point operator+(const Point &p, const Vec2 &v) {
     return Point{ p.x + v.x, p.y + v.y };
+}
+
+Point operator-(const Point &p, const Vec2 &v) {
+    return Point{ p.x - v.x, p.y - v.y };
 }
 
 Vec2 operator-(const Vec2 &v) {

@@ -83,6 +83,8 @@ using std::hex;
 
 using namespace std::placeholders;
 using namespace FbTk;
+using FbTk::Geometry::Point;
+using FbTk::Geometry::Vec2;
 
 bool Focus::parseProtection(const string &flags, Protection &protect) {
     std::list<string> labels;
@@ -307,7 +309,9 @@ FluxboxWindow::FluxboxWindow(WinClient &client):
     m_initialized(false),
     m_attaching_tab(0),
     display(FbTk::App::instance()->display()),
-    m_button_grab_x(0), m_button_grab_y(0),
+    m_move_grab{ 0, 0 },
+    m_resize_grab{ 0, 0 },
+    m_last_pointer{ 0, 0 },
     m_last_move_x(0), m_last_move_y(0),
     m_last_resize_h(1), m_last_resize_w(1),
     m_last_pressed_button(0),
@@ -2584,8 +2588,8 @@ void FluxboxWindow::buttonPressEvent(XButtonEvent &be) {
         if (screen().clickRaises())
             raise();
 
-        m_button_grab_x = be.x_root - frame().x() - frame().window().borderWidth();
-        m_button_grab_y = be.y_root - frame().y() - frame().window().borderWidth();
+        const int bw = frame().window().borderWidth();
+        m_move_grab = Point{ be.x_root, be.y_root } - Point{ frame().x() + bw, frame().y() + bw };
     }
 
     if (!m_focused && acceptsFocus() && m_click_focus)
@@ -2666,15 +2670,13 @@ void FluxboxWindow::motionNotifyEvent(XMotionEvent &me) {
 
         const bool xor_outline = m_attaching_tab || !screen().doOpaqueMove();
 
-        // Warp to next or previous workspace?, must have moved sideways some
-        int moved_x = me.x_root - m_last_resize_x;
-
-        // Warp to a workspace offset (if treating workspaces like a grid)
-        int moved_y = me.y_root - m_last_resize_y;
+        // Warp to next or previous workspace?, must have moved sideways some;
+        // or to a workspace offset (if treating workspaces like a grid)
+        const Point pointer = { me.x_root, me.y_root };
+        const Vec2 moved = pointer - m_last_pointer;
 
         // save last event point
-        m_last_resize_x = me.x_root;
-        m_last_resize_y = me.y_root;
+        m_last_pointer = pointer;
 
         // undraw rectangle before warping workspaces
         if (xor_outline) {
@@ -2704,7 +2706,7 @@ void FluxboxWindow::motionNotifyEvent(XMotionEvent &me) {
         const bool is_warping_horzntal = screen().isWorkspaceWarpingHorizontal();
         const bool is_warping_vertical = screen().isWorkspaceWarpingVertical();
 
-        if ((moved_x || moved_y) && is_warping) {
+        if (moved != Vec2::zero && is_warping) {
             unsigned int cur_id = screen().currentWorkspaceID();
             unsigned int new_id = cur_id;
 
@@ -2714,27 +2716,27 @@ void FluxboxWindow::motionNotifyEvent(XMotionEvent &me) {
             int bt_top    = int(screen().height()) - warp_pad - 1;
             int bt_bottom = warp_pad;
 
-            if (moved_x && is_warping_horzntal) {
+            if (moved.x && is_warping_horzntal) {
 	        const int warp_offset = screen().getWorkspaceWarpingHorizontalOffset();
-                if (me.x_root >= bt_right && moved_x > 0) { //warp right
-                    new_id          = (cur_id + warp_offset) % workspaces;
-                    m_last_resize_x = 0;
-                } else if (me.x_root <= bt_left && moved_x < 0) { //warp left
-                    new_id          = (cur_id + workspaces - warp_offset) % workspaces;
-                    m_last_resize_x = screen().width() - 1;
+                if (me.x_root >= bt_right && moved.x > 0) { //warp right
+                    new_id           = (cur_id + warp_offset) % workspaces;
+                    m_last_pointer.x = 0;
+                } else if (me.x_root <= bt_left && moved.x < 0) { //warp left
+                    new_id           = (cur_id + workspaces - warp_offset) % workspaces;
+                    m_last_pointer.x = screen().width() - 1;
                 }
             }
 
-            if (moved_y && is_warping_vertical) {
+            if (moved.y && is_warping_vertical) {
 
                 const int warp_offset = screen().getWorkspaceWarpingVerticalOffset();
 
-                if (me.y_root >= bt_top && moved_y > 0) { // warp down
-                    new_id          = (cur_id + warp_offset) % workspaces;
-                    m_last_resize_y = 0;
-                } else if (me.y_root <= bt_bottom && moved_y < 0) { // warp up
-                    new_id          = (cur_id + workspaces - warp_offset) % workspaces;
-                    m_last_resize_y = screen().height() - 1;
+                if (me.y_root >= bt_top && moved.y > 0) { // warp down
+                    new_id           = (cur_id + warp_offset) % workspaces;
+                    m_last_pointer.y = 0;
+                } else if (me.y_root <= bt_bottom && moved.y < 0) { // warp up
+                    new_id           = (cur_id + workspaces - warp_offset) % workspaces;
+                    m_last_pointer.y = screen().height() - 1;
                 }
             }
 
@@ -2743,12 +2745,12 @@ void FluxboxWindow::motionNotifyEvent(XMotionEvent &me) {
                 // remove motion events from queue to avoid repeated warps
                 while (XCheckTypedEvent(display, MotionNotify, &e)) {
                     // might as well update the y-coordinate
-                    m_last_resize_y = e.xmotion.y_root;
+                    m_last_pointer.y = e.xmotion.y_root;
                 }
 
-                // move the pointer to (m_last_resize_x,m_last_resize_y)
+                // move the pointer to m_last_pointer
                 XWarpPointer(display, None, me.root, 0, 0, 0, 0,
-                        m_last_resize_x, m_last_resize_y);
+                        m_last_pointer.x, m_last_pointer.y);
 
                 if (m_attaching_tab || // tabbing grabs the pointer, we must not hide the window!
                             screen().doOpaqueMove())
@@ -2758,15 +2760,13 @@ void FluxboxWindow::motionNotifyEvent(XMotionEvent &me) {
             }
         }
 
-        int dx = m_last_resize_x - m_button_grab_x,
-            dy = m_last_resize_y - m_button_grab_y;
+        // the frame's new top left corner, outside its border
+        const int border = frame().window().borderWidth();
+        Point pos = m_last_pointer - m_move_grab - Vec2{ border, border };
 
-        dx -= frame().window().borderWidth();
-        dy -= frame().window().borderWidth();
-
-        // dx = current left side, dy = current top
-        if (moving)
-            doSnapping(dx, dy);
+        if (moving) {
+            doSnapping(pos.x, pos.y);
+        }
 
         // do not update display if another motion event is already pending
 
@@ -2775,17 +2775,17 @@ void FluxboxWindow::motionNotifyEvent(XMotionEvent &me) {
             int w = static_cast<int>(frame().width()) + 2*bw - 1;
             int h = static_cast<int>(frame().height()) + 2*bw - 1;
             if (w > 0 && h > 0) {
-                parent().drawRectangle(screen().rootTheme()->opGC(), dx, dy, w, h);
+                parent().drawRectangle(screen().rootTheme()->opGC(), pos.x, pos.y, w, h);
             }
-            m_last_move_x = dx;
-            m_last_move_y = dy;
+            m_last_move_x = pos.x;
+            m_last_move_y = pos.y;
         } else {
-            //moveResize(dx, dy, frame().width(), frame().height());
             // need to move the base window without interfering with transparency
-            frame().quietMoveResize(dx, dy, frame().width(), frame().height());
+            frame().quietMoveResize(pos.x, pos.y, frame().width(), frame().height());
         }
-        if (moving)
-            screen().showPosition(dx, dy);
+        if (moving) {
+            screen().showPosition(pos.x, pos.y);
+        }
         // end if moving
     } else if (resizing) {
 
@@ -2794,30 +2794,31 @@ void FluxboxWindow::motionNotifyEvent(XMotionEvent &me) {
         int old_resize_w = m_last_resize_w;
         int old_resize_h = m_last_resize_h;
 
-        int dx = me.x_root - m_button_grab_x;
-        int dy = me.y_root - m_button_grab_y;
+        const Vec2 moved = Point{ me.x_root, me.y_root } - m_resize_grab;
 
         if (m_resize_corner == LEFTTOP || m_resize_corner == LEFTBOTTOM ||
                 m_resize_corner == LEFT) {
-            m_last_resize_w = resize_base_w - dx;
-            m_last_resize_x = resize_base_x + dx;
+            m_last_resize_w = resize_base_w - moved.x;
+            m_last_resize_x = resize_base_x + moved.x;
         }
         if (m_resize_corner == LEFTTOP || m_resize_corner == RIGHTTOP ||
                 m_resize_corner == TOP) {
-            m_last_resize_h = resize_base_h - dy;
-            m_last_resize_y = resize_base_y + dy;
+            m_last_resize_h = resize_base_h - moved.y;
+            m_last_resize_y = resize_base_y + moved.y;
         }
         if (m_resize_corner == LEFTBOTTOM || m_resize_corner == BOTTOM ||
-                m_resize_corner == RIGHTBOTTOM)
-            m_last_resize_h = resize_base_h + dy;
+                m_resize_corner == RIGHTBOTTOM) {
+            m_last_resize_h = resize_base_h + moved.y;
+        }
         if (m_resize_corner == RIGHTBOTTOM || m_resize_corner == RIGHTTOP ||
-                m_resize_corner == RIGHT)
-            m_last_resize_w = resize_base_w + dx;
+                m_resize_corner == RIGHT) {
+            m_last_resize_w = resize_base_w + moved.x;
+        }
         if (m_resize_corner == CENTER) {
-            // dx or dy must be at least 2
-            if (abs(dx) >= 2 || abs(dy) >= 2) {
+            // moved.x or moved.y must be at least 2
+            if (abs(moved.x) >= 2 || abs(moved.y) >= 2) {
                 // take max and make it even
-                int diff = 2 * (max(dx, dy) / 2);
+                int diff = 2 * (max(moved.x, moved.y) / 2);
 
                 m_last_resize_h =  resize_base_h + diff;
 
@@ -3137,10 +3138,9 @@ void FluxboxWindow::startMoving(int x, int y) {
         return;
 
     // save first event point
-    m_last_resize_x = x;
-    m_last_resize_y = y;
-    m_button_grab_x = x - frame().x() - frame().window().borderWidth();
-    m_button_grab_y = y - frame().y() - frame().window().borderWidth();
+    const int bw = frame().window().borderWidth();
+    m_last_pointer = Point{ x, y };
+    m_move_grab = m_last_pointer - Point{ frame().x() + bw, frame().y() + bw };
 
     moving = true;
 
@@ -3459,8 +3459,7 @@ void FluxboxWindow::startResizing(int x, int y, ReferenceCorner dir) {
                 false, ButtonMotionMask | ButtonReleaseMask,
                 GrabModeAsync, GrabModeAsync, None, cursor, CurrentTime);
 
-    m_button_grab_x = x + frame().x();
-    m_button_grab_y = y + frame().y();
+    m_resize_grab = Point{ x + frame().x(), y + frame().y() };
     resize_base_x = m_last_resize_x = frame().x();
     resize_base_y = m_last_resize_y = frame().y();
     resize_base_w = m_last_resize_w = frame().width();
@@ -3527,14 +3526,11 @@ void FluxboxWindow::startTabbing(const XButtonEvent &be) {
                 None, frame().theme()->moveCursor(), CurrentTime);
 
     // relative position on the button
-    m_button_grab_x = be.x;
-    m_button_grab_y = be.y;
+    m_move_grab = Vec2{ be.x, be.y };
     // position of the button
     m_last_move_x = be.x_root - be.x;
     m_last_move_y = be.y_root - be.y;
-    // hijack extra vars for initial grab location
-    m_last_resize_x = be.x_root;
-    m_last_resize_y = be.y_root;
+    m_last_pointer = Point{ be.x_root, be.y_root };
 
     Fluxbox::instance()->grab();
 
