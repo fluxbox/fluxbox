@@ -71,6 +71,7 @@
 #include "FbTk/STLUtil.hh"
 #include "FbTk/KeyUtil.hh"
 #include "FbTk/Util.hh"
+#include "FbTk/XrmDatabaseHelper.hh"
 
 #ifdef USE_SLIT
 #include "Slit.hh"
@@ -357,6 +358,8 @@ BScreen::BScreen(FbTk::ResourceManager &rm,
     renderPosWindow();
     m_tooltip_window->setDelay(*resource.tooltip_delay);
 
+    ensureWorkspaceNames();
+
     // setup workspaces and workspace menu
     int nr_ws = FbTk::Util::clamp<int>(*resource.workspaces, 1, MAX_WORKSPACES);
     addWorkspace(); // at least one
@@ -428,7 +431,6 @@ BScreen::~BScreen() {
     // we need to destroy it before we destroy workspaces
     m_workspacemenu.reset(0);
 
-    removeWorkspaceNames();
     using namespace FbTk::STLUtil;
     destroyAndClear(m_workspaces_list);
     destroyAndClear(m_managed_resources);
@@ -752,6 +754,8 @@ void BScreen::reconfigure() {
 
     m_menutheme->setDelay(*resource.menu_delay);
 
+    ensureWorkspaceNames();
+
     // provide the number of workspaces from the init-file
     // clamped, or the loops below wait for a count that can never be reached
     const unsigned int nr_ws = FbTk::Util::clamp<int>(*resource.workspaces, 1, MAX_WORKSPACES);
@@ -763,6 +767,12 @@ void BScreen::reconfigure() {
         while(nr_ws != m_workspaces_list.size()) {
             removeLastWorkspace();
         }
+    }
+
+    // the names may have been edited in the init file
+    for (Workspace *workspace : m_workspaces_list) {
+        workspace->setName(FbTk::FbStringUtil::LocaleStrToFb(
+                *workspaceResource(workspace->workspaceID()).name));
     }
 
     // update menu filenames
@@ -836,17 +846,62 @@ void BScreen::reconfigureStruts() {
     updateAvailableWorkspaceArea();
 }
 
-void BScreen::updateWorkspaceName(unsigned int w) {
-    Workspace *space = getWorkspace(w);
-    if (space) {
-        m_workspace_names[w] = space->name();
-        m_workspacenames_sig.emit(*this);
-        Fluxbox::instance()->save_rc();
+WorkspaceResource &BScreen::workspaceResource(unsigned int workspace) {
+    while (m_workspace_resources.size() <= workspace) {
+        m_workspace_resources.push_back(std::unique_ptr<WorkspaceResource>(
+                new WorkspaceResource(resourceManager(), name(), altName(),
+                                      m_workspace_resources.size())));
+    }
+    return *m_workspace_resources[workspace];
+}
+
+void BScreen::ensureWorkspaceNames() {
+    if (!workspaceResource(0).name->empty()) {
+        return;
+    }
+
+    // older versions kept all names in one comma separated list,
+    // session.screen<N>.workspaceNames
+    FbTk::XrmDatabaseHelper database;
+    if (!database.load(Fluxbox::instance()->getRcFilename().c_str())) {
+        return;
+    }
+
+    XrmValue value;
+    char *value_type;
+    if (!XrmGetResource(*database, (name() + ".workspaceNames").c_str(),
+                        (altName() + ".WorkspaceNames").c_str(),
+                        &value_type, &value)) {
+        return;
+    }
+
+    FbTk::StringSeq names;
+    FbTk::StringUtil::stringtok(names, value.addr, ",");
+    for (size_t i = 0; i < names.size(); ++i) {
+        FbTk::StringUtil::removeFirstWhitespace(names[i]);
+        FbTk::StringUtil::removeTrailingWhitespace(names[i]);
+        WorkspaceResource &settings = workspaceResource(i);
+        if (settings.name->empty()) {
+            settings.name = names[i];
+        }
     }
 }
 
-void BScreen::removeWorkspaceNames() {
-    m_workspace_names.clear();
+FbTk::StringSeq BScreen::getWorkspaceNames() const {
+    FbTk::StringSeq names;
+    for (const Workspace *workspace : m_workspaces_list) {
+        names.push_back(workspace->name());
+    }
+    return names;
+}
+
+void BScreen::updateWorkspaceName(unsigned int w) {
+    Workspace *space = getWorkspace(w);
+    if (space) {
+        workspaceResource(w).name = FbTk::FbStringUtil::FbStrToLocale(space->name());
+        m_workspacenames_sig.emit(*this);
+        Fluxbox::instance()->save_rc();
+    }
 }
 
 void BScreen::addIcon(FluxboxWindow *w) {
@@ -922,15 +977,17 @@ int BScreen::addWorkspace() {
     if (m_workspaces_list.size() >= MAX_WORKSPACES)
         return m_workspaces_list.size();
 
-    bool save_name = getNameOfWorkspace(m_workspaces_list.size()) == "";
-    std::string name = getNameOfWorkspace(m_workspaces_list.size());
-    Workspace *ws = new Workspace(*this, name, m_workspaces_list.size());
+    const unsigned int id = m_workspaces_list.size();
+    WorkspaceResource &settings = workspaceResource(id);
+    Workspace *ws = new Workspace(*this,
+            FbTk::FbStringUtil::LocaleStrToFb(*settings.name), id);
     m_workspaces_list.push_back(ws);
 
-    if (save_name) {
-        addWorkspaceName(ws->name().c_str());
-        m_workspacenames_sig.emit(*this);
+    if (settings.name->empty()) {
+        // the default name: put it into the init file, to be edited there
+        settings.name = FbTk::FbStringUtil::FbStrToLocale(ws->name());
     }
+    m_workspacenames_sig.emit(*this);
 
     saveWorkspaces(m_workspaces_list.size());
     workspaceCountSig().emit( *this );
@@ -1294,21 +1351,6 @@ void BScreen::updateAvailableWorkspaceArea() {
 
     if (updated)
         m_workspace_area_sig.emit(*this);
-}
-
-void BScreen::addWorkspaceName(const char *name) {
-    m_workspace_names.push_back(FbTk::FbStringUtil::LocaleStrToFb(name));
-    Workspace *wkspc = getWorkspace(m_workspace_names.size()-1);
-    if (wkspc)
-        wkspc->setName(m_workspace_names.back());
-}
-
-
-string BScreen::getNameOfWorkspace(unsigned int workspace) const {
-    if (workspace < m_workspace_names.size())
-        return m_workspace_names[workspace];
-    else
-        return "";
 }
 
 void BScreen::reassociateWindow(FluxboxWindow *w, unsigned int wkspc_id,

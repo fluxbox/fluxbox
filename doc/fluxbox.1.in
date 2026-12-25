@@ -1789,12 +1789,22 @@ Default:
 \fBTrue\fR
 .RE
 .PP
-\fBsession\&.screen0\&.workspaceNames\fR: \fInames\fR
+\fBsession\&.screen0\&.workspace0\&.name\fR: \fIname\fR
 .RS 4
-Here is where the user can name their workspaces, in a comma\-delimited list\&. However it is recommended to use the tool available in the Workspace Menu to set these\&.
+The name of a workspace, one line per workspace\&. In this file, the workspaces count from 0:
+\fBsession\&.screen0\&.workspace0\&.name\fR
+is the name of the first workspace\&. However it is recommended to use the tool available in the Workspace Menu to set these\&.
+.sp
+These lines replace
+\fBsession\&.screen0\&.workspaceNames\fR, the comma\-delimited list of older versions\&. If
+\fBsession\&.screen0\&.workspace0\&.name\fR
+does not exist, fluxbox takes the names over from that list\&.
 .sp
 Default:
-\fBWorkspace 1, Workspace 2, Workspace 3, Workspace 4\fR
+\fBWorkspace 1\fR
+for the first workspace,
+\fBWorkspace 2\fR
+for the second, and so on
 .RE
 .PP
 \fBsession\&.screen0\&.edgeSnapThreshold\fR: \fIinteger\fR
