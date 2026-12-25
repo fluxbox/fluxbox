@@ -86,6 +86,11 @@ XftFont* openFont(Display* disp, FcPattern* req, Orientation orient) {
     XftMatrixRotate(&matrix, cos(radians), sin(radians));
     XftPatternAddMatrix(match, XFT_MATRIX, &matrix);
 
+    // libXft 2.3.5 - 2.3.7 advances rotated monospace glyphs in the wrong
+    // vertical direction. without the spacing it uses the advance of each glyph
+    if (orient != ROT0)
+        FcPatternDel(match, FC_SPACING);
+
     XftFont* font = XftFontOpenPattern(disp, match);
     if (font == 0)
         FcPatternDestroy(match);
