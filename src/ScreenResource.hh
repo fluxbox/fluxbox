@@ -67,4 +67,16 @@ struct ScreenResource {
     FbTk::Resource<unsigned int> opaque_resize_delay;
 };
 
+/// Settings of a single workspace: session.screen<N>.workspace<M>.<setting>,
+/// where M counts from 0.
+struct WorkspaceResource {
+
+    WorkspaceResource(FbTk::ResourceManager &rm,
+            const std::string &scrname, const std::string &altscrname,
+            unsigned int workspace);
+
+    /// in the encoding of the locale, like the init file; empty: not named yet
+    FbTk::Resource<std::string> name;
+};
+
 #endif

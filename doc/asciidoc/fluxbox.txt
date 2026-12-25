@@ -1112,12 +1112,18 @@ This sets whether or not new windows will become focused automatically.
 +
 Default: *True*
 
-*session.screen0.workspaceNames*: 'names'::
-Here is where the user can name their workspaces, in a comma-delimited list.
-However it is recommended to use the tool available in the Workspace Menu to set
-these.
+*session.screen0.workspace0.name*: 'name'::
+The name of a workspace, one line per workspace. In this file, the workspaces
+count from 0: *session.screen0.workspace0.name* is the name of the first
+workspace. However it is recommended to use the tool available in the Workspace
+Menu to set these.
 +
-Default: *Workspace 1, Workspace 2, Workspace 3, Workspace 4*
+These lines replace *session.screen0.workspaceNames*, the comma-delimited list
+of older versions. If *session.screen0.workspace0.name* does not exist, fluxbox
+takes the names over from that list.
++
+Default: *Workspace 1* for the first workspace, *Workspace 2* for the second,
+and so on
 
 *session.screen0.edgeSnapThreshold*: 'integer'::
 When moving a window across your screen, fluxbox is able to have it `snap'

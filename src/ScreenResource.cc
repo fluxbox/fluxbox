@@ -21,6 +21,7 @@
 
 #include "ScreenResource.hh"
 #include "fluxbox.hh"
+#include "FbTk/StringUtil.hh"
 #include "FbTk/Util.hh"
 #include <cstring>
 
@@ -115,5 +116,15 @@ ScreenResource::ScreenResource(FbTk::ResourceManager& rm,
     max_over_tabs(rm, false, scrname+".tabs.maxOver", altscrname+".Tabs.MaxOver"),
     default_internal_tabs(rm, true /* TODO: autoconf option? */ , scrname+".tabs.intitlebar", altscrname+".Tabs.InTitlebar"),
     opaque_resize_delay(rm, 50, scrname + ".opaqueResizeDelay", altscrname+".OpaqueResizeDelay")    {
+
+}
+
+WorkspaceResource::WorkspaceResource(FbTk::ResourceManager& rm,
+        const std::string& scrname,
+        const std::string& altscrname,
+        unsigned int workspace):
+    name(rm, "",
+         scrname + ".workspace" + FbTk::StringUtil::number2String(workspace) + ".name",
+         altscrname + ".Workspace" + FbTk::StringUtil::number2String(workspace) + ".Name") {
 
 }
