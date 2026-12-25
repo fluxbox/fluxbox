@@ -196,7 +196,8 @@ public:
 
     const Workspaces &getWorkspacesList() const { return m_workspaces_list; }
     Workspaces &getWorkspacesList() { return m_workspaces_list; }
-    const FbTk::StringSeq &getWorkspaceNames() const { return m_workspace_names; }
+    /// @return the names of all workspaces, in order
+    FbTk::StringSeq getWorkspaceNames() const;
     /**
        @name Screen signals
     */
@@ -324,12 +325,8 @@ public:
      */
     void leftWorkspace(int delta);
 
-    /// update workspace name for given workspace
+    /// a workspace got another name: save it and tell the listeners
     void updateWorkspaceName(unsigned int w);
-    /// remove all workspace names
-    void removeWorkspaceNames();
-    /// add a workspace name to the end of the workspace name list
-    void addWorkspaceName(const char *name);
     /// add a window to the icon list
     void addIcon(FluxboxWindow *win);
     /// remove a window from the icon list
@@ -338,12 +335,6 @@ public:
     void removeWindow(FluxboxWindow *win);
     /// remove a client
     void removeClient(WinClient &client);
-    /**
-     * Gets name of a specific workspace
-     * @param workspace the workspace number to get the name of
-     * @return name of the workspace
-     */
-    std::string getNameOfWorkspace(unsigned int workspace) const;
     /// changes workspace to specified id
     void changeWorkspaceID(unsigned int, bool revert = true);
     /**
@@ -540,7 +531,6 @@ private:
     Workspace *m_current_workspace;
     Workspace *m_former_workspace;
 
-    FbTk::StringSeq m_workspace_names;
     Workspaces m_workspaces_list;
 
     std::unique_ptr<FbWinFrameTheme> m_focused_windowtheme,
@@ -557,6 +547,15 @@ private:
     FbTk::FbWindow m_dummy_window;
 
     ScreenResource resource;
+
+    /// @return the settings of a workspace, read from the init file when
+    ///         they are asked for the first time
+    WorkspaceResource &workspaceResource(unsigned int workspace);
+    /// makes sure that the names the user gave are in the workspace resources
+    void ensureWorkspaceNames();
+    /// by workspace number. The settings of a removed workspace stay: it
+    /// gets its name back when it is added again
+    std::vector<std::unique_ptr<WorkspaceResource> > m_workspace_resources;
 
     /// Holds manage resources that screen destroys
     FbTk::ResourceManager::ResourceList m_managed_resources;
