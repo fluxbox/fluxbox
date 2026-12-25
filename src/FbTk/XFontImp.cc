@@ -134,7 +134,6 @@ void XFontImp::rotate(FbTk::Orientation orient) {
     Window rootwin = DefaultRootWindow(dpy);
     int screen = DefaultScreen(dpy);
 
-    char text[3];
     int ichar, i, j, index, boxlen = 60;
     int vert_w, vert_h, vert_len, bit_w, bit_h, bit_len;
     int min_char, max_char;
@@ -205,11 +204,11 @@ void XFontImp::rotate(FbTk::Orientation orient) {
                              0, 0,
                              boxlen, boxlen);
         // draw the character centre top right on canvas
-        snprintf(text, 1, "%c", ichar);
+        const char text = static_cast<char>(ichar);
         font_gc.setForeground(1);
         XDrawImageString(dpy, canvas.drawable(), font_gc.gc(),
                          boxlen/2 - lbearing,
-                         boxlen/2 - descent, text, 1);
+                         boxlen/2 - descent, &text, 1);
 
         // reserve memory for first XImage
         vertdata = (unsigned char *)calloc((unsigned)(vert_len * vert_h), 1);
