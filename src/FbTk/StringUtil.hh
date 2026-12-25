@@ -82,6 +82,8 @@ int getStringBetween(std::string& out, const char *instr,
 
 /// @return lower case letters of conv
 std::string toLower(const std::string &conv);
+/// @return lower case of a single byte; unsigned, so it is usable as an index
+unsigned char toLowerByte(char c);
 /// @return upper case letters of conv
 std::string toUpper(const std::string &conv);
 #ifdef basename

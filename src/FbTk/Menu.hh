@@ -184,12 +184,14 @@ private:
 
     void resetTypeAhead();
     void drawTypeAheadItems();
+    std::string lookupKey(XKeyEvent &event, KeySym &ks);
 
 
     Menu *m_parent;
 
     std::vector<MenuItem*>    m_items;
     std::unique_ptr<MenuSearch> m_search;
+    XIC m_xic; ///< decodes typed text, created on the first key press
 
     struct State {
         bool moving;
