@@ -4182,6 +4182,13 @@ void FluxboxWindow::placeWindow(int head) {
     move(new_x, new_y);
 }
 
+void FluxboxWindow::placeSavedGeometry(int head) {
+    int new_x, new_y;
+    screen().placementStrategy().placeWindow(*this, head, new_x, new_y);
+    m_state.saveGeometry(new_x, new_y, normalWidth(), normalHeight(), true);
+    frame().applyState();
+}
+
 void FluxboxWindow::setWindowType(WindowState::WindowType type) {
     m_state.type = type;
     switch (type) {

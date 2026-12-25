@@ -161,6 +161,19 @@ int anotherWMRunning(Display *display, XErrorEvent *) {
 int calcSquareDistance(int x1, int y1, int x2, int y2) {
     return (x2-x1)*(x2-x1) + (y2-y1)*(y2-y1);
 }
+/// @return true if a head shows at least a part of the area
+bool isOnSomeHead(const BScreen &screen, int x, int y, int width, int height) {
+    for (int head = 1; head <= screen.numHeads(); ++head) {
+        if (FbTk::Geometry::overlapRectangles(
+                screen.getHeadX(head), screen.getHeadY(head),
+                screen.getHeadWidth(head), screen.getHeadHeight(head),
+                x, y, width, height)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void clampMenuDelay(int& delay) {
     delay = FbTk::Util::clamp(delay, 0, 5000);
 }
@@ -1871,23 +1884,24 @@ void BScreen::placeInvisibleWindows(bool include_docks) {
                  type == WindowState::TYPE_DESKTOP))
                 continue;
 
-            // check if the window is invisible
-            bool invisible = true;
-            int j;
-            for (j = 0; j < numHeads(); ++j) {
-                XineramaHeadInfo& hi = m_xinerama.heads[j];
-                if (FbTk::Geometry::overlapRectangles(hi, w)) {
-                    invisible = false;
-                    break;
-                }
-            }
+            // check if the window is invisible, or would be once it is no
+            // longer maximized or fullscreen
+            const bool invisible =
+                !isOnSomeHead(*this, w.x(), w.y(), w.width(), w.height()) ||
+                (w.hasSavedGeometry() &&
+                 !isOnSomeHead(*this, w.normalX(), w.normalY(),
+                               w.normalWidth(), w.normalHeight()));
 
             if (invisible) { // get closest head and replace the (now invisible) cwindow
                 int closest_head = getHead(w.fbWindow());
                 if (closest_head == 0) {
                     closest_head = 1; // first head is a safe bet here
                 }
-                w.placeWindow(closest_head);
+                if (w.hasSavedGeometry()) {
+                    w.placeSavedGeometry(closest_head);
+                } else {
+                    w.placeWindow(closest_head);
+                }
             }
         }
     }

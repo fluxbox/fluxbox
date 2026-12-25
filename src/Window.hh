@@ -283,6 +283,9 @@ public:
     void setOnHead(int head);
     /// sets the window focus hidden state
     void placeWindow(int head);
+    /// place the geometry a maximized or fullscreen window returns to on a
+    /// head; the window stays maximized or fullscreen
+    void placeSavedGeometry(int head);
     void setFocusHidden(bool value);
     /// sets the window icon hidden state
     void setIconHidden(bool value);
@@ -413,6 +416,11 @@ public:
     bool isShaded() const { return m_state.shaded; }
     bool isFullscreen() const { return m_state.fullscreen; }
     bool isMaximized() const { return m_state.isMaximized(); }
+    /// @return true if the window returns to another geometry (normalX() and
+    ///         friends) once it is no longer maximized or fullscreen
+    bool hasSavedGeometry() const {
+        return m_state.fullscreen || m_state.maximized != WindowState::MAX_NONE;
+    }
     bool isMaximizedVert() const { return m_state.isMaximizedVert(); }
     bool isMaximizedHorz() const { return m_state.isMaximizedHorz(); }
     int maximizedState() const { return m_state.maximized; }
