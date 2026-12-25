@@ -1681,11 +1681,12 @@ void BScreen::updateSize() {
 
         // send resize notify
         m_resize_sig.emit(*this);
+    }
 
-        // move windows out of inactive heads
-        deferClearHeads();
-    } else if (m_clear_heads_timer.isTiming()) {
-        // still mid-burst
+    // move windows out of inactive heads. not only if the root window
+    // changed its size: it keeps it when the remaining monitors still
+    // reach its edges
+    if (heads_changed || m_clear_heads_timer.isTiming()) {
         deferClearHeads();
     }
 
