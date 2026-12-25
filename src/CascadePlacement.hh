@@ -23,20 +23,30 @@
 #define CASCADEPLACEMENT_HH
 
 #include "PlacementStrategy.hh"
+#include "FbTk/Geometry.hh"
 #include "FbTk/NotCopyable.hh"
+
+#include <vector>
 
 class BScreen;
 
 class CascadePlacement: public PlacementStrategy, 
                         private FbTk::NotCopyable {
 public:
-    explicit CascadePlacement(const BScreen &screen);
-    ~CascadePlacement();
     bool placeWindow(const FluxboxWindow &window, int head,
                      int &place_x, int &place_y);
 private:
-    int *m_cascade_x; ///< need a cascade for each head (Xinerama)
-    int *m_cascade_y; ///< need a cascade for each head (Xinerama)
+    /// where the next window goes on a head
+    struct Cascade {
+        FbTk::Geometry::Rect head; ///< the head it was started for
+        FbTk::Geometry::Point next;
+    };
+
+    /// @return the cascade of a head, restarted if the head is new or has
+    ///         another geometry: monitors come, go and get renumbered
+    Cascade &cascadeFor(const BScreen &screen, int head);
+
+    std::vector<Cascade> m_cascades; ///< by head number, 0: whole screen
 };
 
 #endif // CASCADEPLACEMENT_HH

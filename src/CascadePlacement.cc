@@ -24,18 +24,27 @@
 #include "Window.hh"
 #include "Screen.hh"
 
-CascadePlacement::CascadePlacement(const BScreen &screen) {
-    m_cascade_x = new int[screen.numHeads() + 1];
-    m_cascade_y = new int[screen.numHeads() + 1];
-    for (int i=0; i < screen.numHeads() + 1; i++) {
-        m_cascade_x[i] = screen.maxRight(i);
-        m_cascade_y[i] = screen.maxBottom(i);
-    }
-}
+CascadePlacement::Cascade &CascadePlacement::cascadeFor(const BScreen &screen,
+                                                         int head) {
 
-CascadePlacement::~CascadePlacement() {
-    delete [] m_cascade_x;
-    delete [] m_cascade_y;
+    if (static_cast<size_t>(head) >= m_cascades.size()) {
+        m_cascades.resize(head + 1); // the new ones match no head yet
+    }
+
+    const FbTk::Geometry::Rect now = {
+        screen.getHeadX(head), screen.getHeadY(head),
+        screen.getHeadWidth(head), screen.getHeadHeight(head)
+    };
+
+    Cascade &cascade = m_cascades[head];
+    const FbTk::Geometry::Rect &before = cascade.head;
+    if (before.x != now.x || before.y != now.y ||
+        before.width != now.width || before.height != now.height) {
+        cascade.head = now;
+        cascade.next.x = static_cast<int>(screen.maxLeft(head));
+        cascade.next.y = static_cast<int>(screen.maxTop(head));
+    }
+    return cascade;
 }
 
 bool CascadePlacement::placeWindow(const FluxboxWindow &win, int head,
@@ -46,13 +55,17 @@ bool CascadePlacement::placeWindow(const FluxboxWindow &win, int head,
     int head_top = (signed) win.screen().maxTop(head);
     int head_bot = (signed) win.screen().maxBottom(head);
 
-    if (m_cascade_x[head] > ((head_left + head_right) / 2))
-        m_cascade_x[head] = head_left;
-    if (m_cascade_y[head] > ((head_top + head_bot) / 2))
-        m_cascade_y[head] = head_top;
+    FbTk::Geometry::Point &next = cascadeFor(win.screen(), head).next;
 
-    place_x = m_cascade_x[head];
-    place_y = m_cascade_y[head];
+    if (next.x > ((head_left + head_right) / 2)) {
+        next.x = head_left;
+    }
+    if (next.y > ((head_top + head_bot) / 2)) {
+        next.y = head_top;
+    }
+
+    place_x = next.x;
+    place_y = next.y;
 
     // just one borderwidth, so they can share a borderwidth (looks better)
     int titlebar_height = 
@@ -60,8 +73,8 @@ bool CascadePlacement::placeWindow(const FluxboxWindow &win, int head,
     if (titlebar_height < 4) // make sure it is not insignificant
         titlebar_height = 32;
 
-    m_cascade_x[head] += titlebar_height;
-    m_cascade_y[head] += titlebar_height;
+    next.x += titlebar_height;
+    next.y += titlebar_height;
 
     return true;
 }

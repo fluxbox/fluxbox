@@ -80,7 +80,7 @@ bool ScreenPlacement::placeWindow(const FluxboxWindow &win, int head,
             m_strategy.reset(new MinOverlapPlacement());
             break;
         case CASCADEPLACEMENT:
-            m_strategy.reset(new CascadePlacement(win.screen()));
+            m_strategy.reset(new CascadePlacement());
             break;
         case UNDERMOUSEPLACEMENT:
             m_strategy.reset(new UnderMousePlacement());
@@ -118,7 +118,7 @@ bool ScreenPlacement::placeWindow(const FluxboxWindow &win, int head,
         // Create fallback strategy, when we need it the first time
         // This strategy must succeed!
         if (m_fallback_strategy.get() == 0)
-            m_fallback_strategy.reset(new CascadePlacement(win.screen()));
+            m_fallback_strategy.reset(new CascadePlacement());
 
         m_fallback_strategy->placeWindow(win, head, place_x, place_y);
     }
