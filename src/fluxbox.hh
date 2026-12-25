@@ -116,6 +116,8 @@ public:
     void removeAtomHandler(AtomHandler *atomh);
 
 
+    /// @return the init file in use
+    std::string getRcFilename();
     std::string getDefaultDataFilename(const char *name) const;
     /// @return the folder of the init file in use
     std::string getConfigDir() const;
@@ -207,7 +209,6 @@ public:
     ShortcutManager &shortcutManager() { return *m_shortcut_manager; }
 
 private:
-    std::string getRcFilename();
     void load_rc();
     void real_reconfigure();
     void handleEvent(XEvent *xe);

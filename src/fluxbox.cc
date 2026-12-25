@@ -49,7 +49,6 @@
 #include "FbTk/Util.hh"
 #include "FbTk/Resource.hh"
 #include "FbTk/SimpleCommand.hh"
-#include "FbTk/XrmDatabaseHelper.hh"
 #include "FbTk/Command.hh"
 #include "FbTk/RefCount.hh"
 #include "FbTk/CompareEqual.hh"
@@ -1348,7 +1347,6 @@ void Fluxbox::shutdown(int x_wants_down) {
 /// saves resources
 void Fluxbox::save_rc() {
     _FB_USES_NLS;
-    XrmDatabase new_rc = 0;
 
     string dbfile(getRcFilename());
 
@@ -1357,37 +1355,6 @@ void Fluxbox::save_rc() {
         m_screen_rm.save(dbfile.c_str(), dbfile.c_str());
     } else
         cerr<<_FB_CONSOLETEXT(Fluxbox, BadRCFile, "rc filename is invalid!", "Bad settings file")<<endl;
-
-
-    ScreenList::iterator it = m_screens.begin();
-    ScreenList::iterator it_end = m_screens.end();
-    for (; it != it_end; ++it) {
-        BScreen *screen = *it;
-
-        std::string workspaces_string("session.screen");
-        workspaces_string += FbTk::StringUtil::number2String(screen->screenNumber());
-        workspaces_string += ".workspaceNames: ";
-
-        // these are static, but may not be saved in the users resource file,
-        // writing these resources will allow the user to edit them at a later
-        // time... but loading the defaults before saving allows us to rewrite the
-        // users changes...
-
-        const FbTk::StringSeq& names = screen->getWorkspaceNames();
-        FbTk::StringSeq locale_names;
-        for (size_t i=0; i < names.size(); i++)
-            locale_names.push_back(FbTk::FbStringUtil::FbStrToLocale(names[i]));
-        workspaces_string += FbTk::StringUtil::join(locale_names, ",");
-
-        XrmPutLineResource(&new_rc, workspaces_string.c_str());
-
-    }
-
-    XrmDatabase old_rc = XrmGetFileDatabase(dbfile.c_str());
-
-    XrmMergeDatabases(new_rc, &old_rc);
-    XrmPutFileDatabase(old_rc, dbfile.c_str());
-    XrmDestroyDatabase(old_rc);
 
     fbdbg <<"------------ SAVING DONE"<<endl;
 
@@ -1452,46 +1419,10 @@ void Fluxbox::load_rc() {
         *m_config.style_file = DEFAULTSTYLE;
 }
 
-void Fluxbox::load_rc(BScreen &screen) {
+void Fluxbox::load_rc(BScreen &) {
     //get resource filename
     _FB_USES_NLS;
     string dbfile(getRcFilename());
-
-    XrmDatabaseHelper database;
-
-    database = XrmGetFileDatabase(dbfile.c_str());
-    if (database==0)
-        database = XrmGetFileDatabase(DEFAULT_INITFILE);
-
-    screen.removeWorkspaceNames();
-
-    std::string screen_number = FbTk::StringUtil::number2String(screen.screenNumber());
-
-    std::string name_lookup("session.screen");
-    name_lookup += screen_number;
-    name_lookup += ".workspaceNames";
-    std::string class_lookup("session.screen");
-    class_lookup += screen_number;
-    class_lookup += ".WorkspaceNames";
-
-    XrmValue value;
-    char *value_type;
-    if (XrmGetResource(*database, name_lookup.c_str(), class_lookup.c_str(), &value_type,
-                       &value)) {
-
-        string values(value.addr);
-        FbTk::StringSeq names;
-
-        StringUtil::removeTrailingWhitespace(values);
-        StringUtil::removeFirstWhitespace(values);
-        StringUtil::stringtok(names, values, ",");
-        FbTk::StringSeq::iterator it;
-        for(it = names.begin(); it != names.end(); ++it) {
-            if (!(*it).empty() && (*it) != "")
-            screen.addWorkspaceName((*it).c_str());
-        }
-
-    }
 
     if (!dbfile.empty()) {
         if (!m_screen_rm.load(dbfile.c_str())) {
