@@ -1681,7 +1681,6 @@ void BScreen::updateSize() {
 
         // send resize notify
         m_resize_sig.emit(*this);
-        m_workspace_area_sig.emit(*this);
 
         // move windows out of inactive heads
         deferClearHeads();
@@ -1695,6 +1694,10 @@ void BScreen::updateSize() {
         // coming back often grows the root before its crtc is set up
         deferResetBackground();
         m_heads_changed_sig.emit(*this);
+
+        // refit maximized and fullscreen windows. last, so that the toolbar,
+        // the slit and the fullscreen monitors follow the new heads already
+        m_workspace_area_sig.emit(*this);
     }
 }
 
