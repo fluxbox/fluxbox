@@ -390,6 +390,11 @@ string toLower(const string &conv) {
     return ret;
 }
 
+unsigned char toLowerByte(char c) {
+    // tolower() is undefined for negative values other than EOF
+    return static_cast<unsigned char>(tolower(static_cast<unsigned char>(c)));
+}
+
 string toUpper(const string &conv) {
     string ret = conv;
     transform(ret.begin(), ret.end(), ret.begin(), toupper);

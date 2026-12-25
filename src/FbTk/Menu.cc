@@ -91,6 +91,7 @@ void Menu::hideShownMenu() {
 
 Menu::Menu(FbTk::ThemeProxy<MenuTheme> &tm, ImageControl &imgctrl):
     m_parent(0),
+    m_xic(0),
     m_need_update(true),
     m_active_index(-1),
     m_theme(tm),
@@ -175,6 +176,9 @@ Menu::Menu(FbTk::ThemeProxy<MenuTheme> &tm, ImageControl &imgctrl):
 }
 
 Menu::~Menu() {
+
+    if (m_xic != 0)
+        XDestroyIC(m_xic);
 
     m_window.hide();
     removeAll();
@@ -1097,10 +1101,38 @@ void Menu::exposeEvent(XExposeEvent &ee) {
     }
 }
 
+// returns the text of a key press as UTF-8 (menu labels are UTF-8, too)
+std::string Menu::lookupKey(XKeyEvent &event, KeySym &ks) {
+
+    XIM xim = App::instance()->inputModule();
+    if (m_xic == 0 && xim != 0) {
+        m_xic = XCreateIC(xim,
+                          XNInputStyle, XIMPreeditNothing | XIMStatusNothing,
+                          XNClientWindow, m_window.window(), NULL);
+    }
+
+    // one key press is usually one character, up to 4 bytes in UTF-8. compose
+    // sequences and input methods can yield a few more, longer text is ignored
+    const int MAX_KEY_TEXT = 32;
+    char buf[MAX_KEY_TEXT];
+    int len;
+    if (m_xic != 0) {
+        Status status;
+        len = Xutf8LookupString(m_xic, &event, buf, sizeof(buf), &ks, &status);
+        if (status == XBufferOverflow)
+            len = 0;
+    } else {
+        len = XLookupString(&event, buf, sizeof(buf), &ks, 0);
+        // Latin-1, only the ASCII part of it is valid UTF-8
+        if (len > 0 && (buf[0] & 0x80))
+            len = 0;
+    }
+    return std::string(buf, std::max(len, 0));
+}
+
 void Menu::keyPressEvent(XKeyEvent &event) {
-    KeySym ks;
-    char keychar[1];
-    XLookupString(&event, keychar, 1, &ks, 0);
+    KeySym ks = NoSymbol;
+    const std::string typed = lookupKey(event, ks);
     // a modifier key by itself doesn't do anything
     if (IsModifierKey(ks))
         return;
@@ -1179,8 +1211,8 @@ void Menu::keyPressEvent(XKeyEvent &event) {
         break;
     default:
 
-        if (m_search->would_match(m_search->pattern + keychar[0])) {
-            m_search->add(keychar[0]);
+        if (!typed.empty() && m_search->would_match(m_search->pattern + typed)) {
+            m_search->add(typed);
             drawTypeAheadItems();
             // if current item doesn't match new search string, find
             // the next one

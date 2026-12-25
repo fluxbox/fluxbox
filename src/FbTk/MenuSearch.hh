@@ -16,7 +16,7 @@ class MenuItem;
 // are not needed for our use case. as a bonus, we have less lose parts
 // flying around.
 //
-// MenuSearch is case insensitive.
+// MenuSearch is case insensitive for ASCII characters.
 class MenuSearch {
 public:
 
@@ -35,8 +35,8 @@ public:
 
     size_t size() const;
     void clear();
-    void add(char c);
-    void backspace();
+    void add(const std::string& s); // appends UTF-8 text
+    void backspace();   // removes the last UTF-8 character
 
     // is 'pattern' matching something?
     bool has_match();

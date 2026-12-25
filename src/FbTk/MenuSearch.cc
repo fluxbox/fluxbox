@@ -5,6 +5,8 @@
 
 namespace {
 
+using FbTk::StringUtil::toLowerByte;
+
 size_t search_str_nowhere(const std::string& text, const std::string& pattern) {
     return std::string::npos;
 }
@@ -19,7 +21,7 @@ size_t search_str_textstart(const std::string& text, const std::string& pattern)
 
     size_t i;
     for (i = l; i > 0; i--) {
-        if (std::tolower(text[i-1]) != pattern[i-1]) {
+        if (toLowerByte(text[i-1]) != toLowerByte(pattern[i-1])) {
             return std::string::npos;
         }
     }
@@ -46,9 +48,9 @@ size_t search_str_bmh(const std::string& text, const std::string& pattern) {
 
     // simple case, no need to be too clever
     if (plen == 1) {
-        int b = pattern[0];
+        const unsigned char b = toLowerByte(pattern[0]);
         for (t = 0; t < tlen; t++) {
-            if (b == std::tolower(text[t])) {
+            if (b == toLowerByte(text[t])) {
                 return t;
             }
         }
@@ -65,18 +67,18 @@ size_t search_str_bmh(const std::string& text, const std::string& pattern) {
         skip[p] = plen;
     }
     for (p = 0; p < pe; p++) {
-        skip[pattern[p]] = pe - p;
+        skip[toLowerByte(pattern[p])] = pe - p;
     }
 
     // match
     //
     for (t = 0; (t+pe) < tlen; ) {
-        for (p = pe; std::tolower(text[t+p]) == pattern[p]; p--) {
+        for (p = pe; toLowerByte(text[t+p]) == toLowerByte(pattern[p]); p--) {
             if (p == 0) {
                 return t;
             }
         }
-        t += skip[std::tolower(text[t+pe])];
+        t += skip[toLowerByte(text[t+pe])];
     }
 
     return std::string::npos;
@@ -117,14 +119,18 @@ void MenuSearch::clear() {
     pattern.clear();
 }
 
-void MenuSearch::add(char c) {
-    pattern.push_back(std::tolower(c));
+void MenuSearch::add(const std::string& s) {
+    pattern += s;
 }
 
 void MenuSearch::backspace() {
     size_t s = pattern.size();
     if (s > 0) {
-        pattern.erase(s - 1, 1);
+        // go back to the first byte of the last UTF-8 character
+        do {
+            --s;
+        } while (s > 0 && (pattern[s] & 0xC0) == 0x80);
+        pattern.erase(s);
     }
 }
 
