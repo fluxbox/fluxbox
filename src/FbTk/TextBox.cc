@@ -342,8 +342,9 @@ void TextBox::keyPressEvent(XKeyEvent &event) {
 
     event.state = KeyUtil::instance().cleanMods(event.state);
 
-    KeySym ks;
-    char keychar[20];
+    // both stay empty if the key press has no text or no symbol
+    KeySym ks = NoSymbol;
+    char keychar[20] = "";
     if (m_xic) {
         Status status;
         int count = Xutf8LookupString(m_xic, &event, keychar, sizeof(keychar), &ks, &status);

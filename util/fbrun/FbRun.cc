@@ -269,7 +269,7 @@ void FbRun::keyPressEvent(XKeyEvent &ke) {
 
     FbTk::TextBox::keyPressEvent(ke);
     KeySym ks;
-    char keychar[1];
+    char keychar[1] = {0}; // stays 0 if the key has no text
     XLookupString(&ke, keychar, 1, &ks, 0);
     // a modifier key by itself doesn't do anything
     if (IsModifierKey(ks))
