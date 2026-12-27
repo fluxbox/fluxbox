@@ -33,6 +33,7 @@
 #include "FbTk/EventManager.hh"
 #include "FbTk/I18n.hh"
 #include "FbTk/MultLayers.hh"
+#include "FbTk/StringUtil.hh"
 
 #include <iostream>
 #include <algorithm>
@@ -99,8 +100,9 @@ FbTk::FbString limitTitle(const FbTk::FbString &title) {
     // a sequence has at most 3 such bytes, invalid input won't cost more
     size_t len = MAX_TITLE_LENGTH;
     while (len > MAX_TITLE_LENGTH - 3 &&
-           (static_cast<unsigned char>(title[len]) & 0xC0) == 0x80)
+           FbTk::StringUtil::isUtf8Continuation(title[len])) {
         --len;
+    }
 
     return title.substr(0, len);
 }

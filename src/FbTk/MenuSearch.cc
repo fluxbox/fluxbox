@@ -5,6 +5,7 @@
 
 namespace {
 
+using FbTk::StringUtil::isUtf8Continuation;
 using FbTk::StringUtil::toLowerByte;
 
 size_t search_str_nowhere(const std::string& text, const std::string& pattern) {
@@ -75,13 +76,11 @@ void MenuSearch::add(const std::string& s) {
 }
 
 void MenuSearch::backspace() {
-    size_t s = pattern.size();
-    if (s > 0) {
-        // go back to the first byte of the last UTF-8 character
-        do {
-            --s;
-        } while (s > 0 && (pattern[s] & 0xC0) == 0x80);
-        pattern.erase(s);
+    // remove bytes from the end, up to and including the first byte of the
+    // last UTF-8 character
+    for (bool more = true; more && !pattern.empty(); ) {
+        more = isUtf8Continuation(pattern.back());
+        pattern.pop_back();
     }
 }
 

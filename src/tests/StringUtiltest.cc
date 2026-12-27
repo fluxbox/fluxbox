@@ -90,6 +90,29 @@ void testFindNoCase() {
     }
 }
 
+void testIsUtf8Continuation() {
+    const struct {
+        char c;
+        bool expected;
+    } tests[] = {
+        { 'a', false },
+        { '\x7f', false },
+        { '\x80', true },
+        { '\xbf', true },
+        { '\xc3', false },
+        { '\xe2', false },
+        { '\xf0', false },
+    };
+    for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); ++i) {
+        cerr<<"test"<<i + 1<<" ";
+        if (StringUtil::isUtf8Continuation(tests[i].c) == tests[i].expected) {
+            cerr<<"ok."<<endl;
+        } else {
+            cerr<<"faild."<<endl;
+        }
+    }
+}
+
 void testShellQuote() {
     const char *tests[][2] = {
         { "", "''" },
@@ -173,6 +196,8 @@ int main() {
     testExpandFilename();
     cerr<<"Testing findNoCase."<<endl;
     testFindNoCase();
+    cerr<<"Testing isUtf8Continuation."<<endl;
+    testIsUtf8Continuation();
     cerr<<"Testing shellQuote."<<endl;
     testShellQuote();
 }

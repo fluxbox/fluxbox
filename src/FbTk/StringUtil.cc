@@ -388,6 +388,13 @@ unsigned char toLowerByte(char c) {
     return static_cast<unsigned char>(tolower(static_cast<unsigned char>(c)));
 }
 
+bool isUtf8Continuation(char c) {
+    // every byte of a character but the first one looks like 10xxxxxx
+    const unsigned char MASK         = 0xC0; // the upper two bits
+    const unsigned char CONTINUATION = 0x80; // their value
+    return (static_cast<unsigned char>(c) & MASK) == CONTINUATION;
+}
+
 string toUpper(const string &conv) {
     string ret = conv;
     transform(ret.begin(), ret.end(), ret.begin(), toupper);

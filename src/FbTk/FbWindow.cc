@@ -27,6 +27,7 @@
 #include "Color.hh"
 #include "App.hh"
 #include "Transparent.hh"
+#include "StringUtil.hh"
 
 #include <X11/Xutil.h>
 #include <X11/Xatom.h>
@@ -565,8 +566,10 @@ unsigned long completeUtf8Length(const unsigned char *data,
 
     // a sequence has at most 3 continuation bytes after its first byte
     unsigned long start = len;
-    while (start > 0 && len - start < 3 && (data[start - 1] & 0xC0) == 0x80)
+    while (start > 0 && len - start < 3 &&
+           FbTk::StringUtil::isUtf8Continuation(static_cast<char>(data[start - 1]))) {
         --start;
+    }
 
     if (start == 0)
         return len;
