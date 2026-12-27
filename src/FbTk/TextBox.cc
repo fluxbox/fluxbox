@@ -523,6 +523,10 @@ void TextBox::adjustEndPos() {
     while (m_end_pos > m_start_pos &&
            text_width > (static_cast<signed>(width()) - 2*m_padding)) {
         m_end_pos--;
+        // never stop within a character, the cursor moves by whole ones
+        while (m_end_pos > m_start_pos && StringUtil::isUtf8Continuation(text()[m_end_pos])) {
+            m_end_pos--;
+        }
         text_width = font().textWidth(text().c_str() + m_start_pos, m_end_pos - m_start_pos);
     }
 }
@@ -539,6 +543,10 @@ void TextBox::adjustStartPos() {
     while (start_pos < m_end_pos &&
            text_width > (static_cast<signed>(width()) - 2 * m_padding)) {
         start_pos++;
+        // Xft draws a text that starts within a character as 8bit
+        while (start_pos < m_end_pos && StringUtil::isUtf8Continuation(visual[start_pos])) {
+            start_pos++;
+        }
         text_width = font().textWidth(visual + start_pos, m_end_pos - start_pos);
     }
 
