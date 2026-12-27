@@ -14,8 +14,9 @@ size_t search_str_nowhere(const std::string& text, const std::string& pattern) {
 // finds 'pattern' at beginning of 'text'
 size_t search_str_textstart(const std::string& text, const std::string& pattern) {
 
-    size_t l = std::min(text.size(), pattern.size());
-    if (l == 0) {
+    // a text shorter than the pattern can not start with it
+    const size_t l = pattern.size();
+    if (l == 0 || l > text.size()) {
         return std::string::npos;
     }
 
