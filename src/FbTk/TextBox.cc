@@ -24,6 +24,7 @@
 #include "EventManager.hh"
 #include "App.hh"
 #include "KeyUtil.hh"
+#include "StringUtil.hh"
 
 #ifdef HAVE_CCTYPE
   #include <cctype>
@@ -627,28 +628,23 @@ void TextBox::selectAll() {
 }
 
 TextBox::StringRange TextBox::charRange(std::string::size_type pos) const {
-    auto isUtf8Head = [](char c) {
-        const char indicator = (1<<7)|(1<<6); // first byte starts 11, following 10
-        return (c & indicator) == indicator;
-    };
-
     StringRange range = {pos, pos};
 
     if (!m_xic)
         return range;
 
-    FbString t = text();
+    const FbString t = text();
 
-    if (pos < 0 || pos >= t.size() || t.at(pos) > 0) // invalid pos or ASCII
+    if (pos >= t.size()) {
         return range;
+    }
 
-    while (range.begin > 0 && t.at(range.begin) < 0 && !isUtf8Head(t.at(range.begin)))
+    while (range.begin > 0 && StringUtil::isUtf8Continuation(t[range.begin])) {
         --range.begin;
-
-    if (isUtf8Head(t.at(range.end))) // if pos is a utf-8 head, move into the range
+    }
+    while (range.end + 1 < t.size() && StringUtil::isUtf8Continuation(t[range.end + 1])) {
         ++range.end;
-    while (range.end < t.size() - 1 && t.at(range.end + 1) < 0 && !isUtf8Head(t.at(range.end + 1)))
-        ++range.end;
+    }
 
     return range;
 }
