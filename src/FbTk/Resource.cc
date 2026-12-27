@@ -117,14 +117,14 @@ bool ResourceManager::save(const char *filename, const char *mergefilename) {
     // empty database
     XrmDatabaseHelper database;
 
-    string rc_string;
     ResourceList::iterator i = m_resourcelist.begin();
     ResourceList::iterator i_end = m_resourcelist.end();
     //write all resources to database
     for (; i != i_end; ++i) {
         Resource_base *resource = *i;
-        rc_string = resource->name() + string(": ") + resource->getString();
-        XrmPutLineResource(&*database, rc_string.c_str());
+        // not XrmPutLineResource(): it would interpret backslashes in the value
+        XrmPutStringResource(&*database, resource->name().c_str(),
+                             resource->getString().c_str());
     }
 
     if (database==0)
