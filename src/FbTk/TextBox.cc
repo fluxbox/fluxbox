@@ -347,7 +347,7 @@ void TextBox::keyPressEvent(XKeyEvent &event) {
     char keychar[20] = "";
     if (m_xic) {
         Status status;
-        int count = Xutf8LookupString(m_xic, &event, keychar, sizeof(keychar), &ks, &status);
+        int count = Xutf8LookupString(m_xic, &event, keychar, sizeof(keychar) - 1, &ks, &status);
         if (status == XBufferOverflow)
             return;
         keychar[count] = '\0';
