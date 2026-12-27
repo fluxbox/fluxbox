@@ -683,6 +683,8 @@ void FluxboxWindow::attachClient(WinClient &client, int x, int y) {
 
     menu().hide();
 
+    const bool had_visible_tabs = frame().tabsVisible();
+
     // reparent client win to this frame
     frame().setClientWindow(client);
     bool was_focused = false;
@@ -770,6 +772,9 @@ void FluxboxWindow::attachClient(WinClient &client, int x, int y) {
         }
     }
     frame().reconfigure();
+    if (frame().tabsVisible() != had_visible_tabs) {
+        refitMaximized();
+    }
 }
 
 
@@ -835,6 +840,8 @@ bool FluxboxWindow::removeClient(WinClient &client) {
     FbTk::EventManager &evm = *FbTk::EventManager::instance();
     evm.remove(client.window());
 
+    const bool had_visible_tabs = frame().tabsVisible();
+
     IconButton *label_btn = m_labelbuttons[&client];
     if (label_btn != 0) {
         frame().removeTab(label_btn);
@@ -844,6 +851,9 @@ bool FluxboxWindow::removeClient(WinClient &client) {
     m_labelbuttons.erase(&client);
     frame().reconfigure();
     updateClientLeftWindow();
+    if (numClients() > 0 && frame().tabsVisible() != had_visible_tabs) {
+        refitMaximized();
+    }
 
     fbdbg<<"("<<__FUNCTION__<<")["<<this<<"] numClients = "<<numClients()<<endl;
 
@@ -3060,6 +3070,12 @@ void FluxboxWindow::workspaceAreaChanged(BScreen &screen) {
 void FluxboxWindow::applyDecorations() {
     frame().setDecorationMask(decorationMask());
     frame().applyDecorations();
+}
+
+void FluxboxWindow::refitMaximized() {
+    if (m_state.maximized != WindowState::MAX_NONE && !m_state.fullscreen) {
+        frame().applyState();
+    }
 }
 
 void FluxboxWindow::toggleDecoration() {

@@ -180,11 +180,9 @@ bool FbWinFrame::setTabMode(TabMode tabmode) {
         alignTabs();
 
         // TODO: tab position
-        if (m_use_tabs)
-            maybeShowTabContainer();
-        else {
+        updateTabContainer();
+        if (!m_visible || !tabsVisible()) {
             ret = false;
-            tabs.hide();
         }
 
     } else {
@@ -210,7 +208,7 @@ bool FbWinFrame::setTabMode(TabMode tabmode) {
 
         tabs.clear();
         tabs.raise();
-        maybeShowTabContainer();
+        updateTabContainer();
 
         if (!m_use_tabs)
             ret = false;
@@ -238,8 +236,7 @@ void FbWinFrame::show() {
         clearAll();
     }
 
-    if (m_tabmode == EXTERNAL && m_use_tabs)
-        maybeShowTabContainer();
+    updateTabContainer();
 
     m_window.showSubwindows();
     m_window.show();
@@ -360,10 +357,12 @@ void FbWinFrame::alignTabs() {
 
     int w = static_cast<int>(width());
     int h = static_cast<int>(height());
-    int xo = xOffset();
-    int yo = yOffset();
     int tw = static_cast<int>(tabs.width());
     int th = static_cast<int>(tabs.height());
+    // not xOffset() / yOffset(): these are 0 for hidden tabs, but the tabs
+    // must be in the right place as soon as they show up
+    int xo = tw + bw;
+    int yo = th + bw;
 
     switch (p) {
     case TOPLEFT:                          tab_y -= yo;         break;
@@ -383,10 +382,10 @@ void FbWinFrame::alignTabs() {
     if (tabs.orientation() != orig_orient ||
         tabs.maxWidthPerClient() != orig_tabwidth) {
         renderTabContainer();
-        if (m_use_tabs) {
+        if (m_visible && m_use_tabs) {
             applyTabContainer();
             tabs.clear();
-            maybeShowTabContainer();
+            updateTabContainer();
         }
     }
 
@@ -597,13 +596,13 @@ void FbWinFrame::createTab(FbTk::Button &button) {
     FbTk::EventManager::instance()->add(button, button.window());
 
     m_tab_container.insertItem(&button);
-    maybeShowTabContainer();
+    updateTabContainer();
 }
 
 void FbWinFrame::removeTab(IconButton *btn) {
     if (m_tab_container.removeItem(btn))
         delete btn;
-    maybeShowTabContainer();
+    updateTabContainer();
 }
 
 
@@ -698,15 +697,32 @@ bool FbWinFrame::showTabs() {
     }
 
     m_use_tabs = true;
-    maybeShowTabContainer();
+    updateTabContainer();
     return true;
 }
 
-void FbWinFrame::maybeShowTabContainer() {
-    if (m_visible && (!(m_screen.getTabHideSingle())
-                      || m_tab_container.size() > 1)) {
+bool FbWinFrame::tabsVisible() const {
+    // internal tabs are the title of the window
+    if (m_tabmode == INTERNAL) {
+        return true;
+    }
+    if (!m_use_tabs) {
+        return false;
+    }
+    // without a titlebar the tab is the only place which shows the title
+    // and which can be grabbed by the mouse
+    return !m_use_titlebar || !m_screen.getTabHideSingle() ||
+        m_tab_container.size() > 1;
+}
+
+void FbWinFrame::updateTabContainer() {
+    // internal tabs are mapped and unmapped together with the titlebar,
+    // external tabs are toplevel windows and have to follow the frame
+    if (tabsVisible() && (m_visible || m_tabmode == INTERNAL)) {
         m_tab_container.show();
-    } else m_tab_container.hide();
+    } else {
+        m_tab_container.hide();
+    }
 }
 
 bool FbWinFrame::hideTitlebar() {
@@ -1343,11 +1359,9 @@ void FbWinFrame::applyDecorations(bool do_move) {
     // tab decoration only affects if we're external
     // must do before the setTabMode in case it goes
     // to external and is meant to be hidden
-    if (m_state.useTabs()) {
-        // Need to force redisplay in case the tab parameters have changed
-        m_use_tabs = false;
+    if (m_state.useTabs())
         client_move |= showTabs();
-    } else
+    else
         client_move |= hideTabs();
 
     // we rely on frame not doing anything if it is already shown/hidden
@@ -1362,6 +1376,9 @@ void FbWinFrame::applyDecorations(bool do_move) {
         if (m_state.useTabs())
             client_move |= setTabMode(EXTERNAL);
     }
+
+    // the titlebar or the 'hideSingle' setting might have changed
+    updateTabContainer();
 
     if (m_state.useHandle())
         client_move |= showHandle();
@@ -1530,7 +1547,7 @@ void FbWinFrame::gravityTranslate(int &x, int &y,
 }
 
 int FbWinFrame::widthOffset() const {
-    if (m_tabmode != EXTERNAL || !m_use_tabs)
+    if (m_tabmode != EXTERNAL || !tabsVisible())
         return 0;
     if (s_place[m_screen.getTabPlacement()].is_horizontal) {
         return 0;
@@ -1539,7 +1556,7 @@ int FbWinFrame::widthOffset() const {
 }
 
 int FbWinFrame::heightOffset() const {
-    if (m_tabmode != EXTERNAL || !m_use_tabs)
+    if (m_tabmode != EXTERNAL || !tabsVisible())
         return 0;
 
     if (!s_place[m_screen.getTabPlacement()].is_horizontal) {
@@ -1549,7 +1566,7 @@ int FbWinFrame::heightOffset() const {
 }
 
 int FbWinFrame::xOffset() const {
-    if (m_tabmode != EXTERNAL || !m_use_tabs)
+    if (m_tabmode != EXTERNAL || !tabsVisible())
         return 0;
     TabPlacement p = m_screen.getTabPlacement();
     if (p == LEFTTOP || p == LEFT || p == LEFTBOTTOM) {
@@ -1559,7 +1576,7 @@ int FbWinFrame::xOffset() const {
 }
 
 int FbWinFrame::yOffset() const {
-    if (m_tabmode != EXTERNAL || !m_use_tabs)
+    if (m_tabmode != EXTERNAL || !tabsVisible())
         return 0;
     TabPlacement p = m_screen.getTabPlacement();
     if (p == TOPLEFT || p == TOP || p == TOPRIGHT) {

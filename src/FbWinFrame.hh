@@ -220,6 +220,8 @@ public:
     /// @return size of button
     unsigned int buttonHeight() const;
     bool externalTabMode() const { return m_tabmode == EXTERNAL && m_use_tabs; }
+    /// @return true if the tabs are to be seen whenever the frame is
+    bool tabsVisible() const;
 
     const FbTk::LayerItem &layerItem() const { return m_layeritem; }
     FbTk::LayerItem &layerItem() { return m_layeritem; }
@@ -262,9 +264,8 @@ private:
     bool showHandle();
     bool setBorderWidth(bool do_move = true);
 
-    // wrapper on m_tab_container.show() to implement only displaying
-    // tabs when there are more than one
-    void maybeShowTabContainer();
+    /// shows or hides the tabs, depending on tabsVisible()
+    void updateTabContainer();
 
     // check which corners should be rounded
     int getShape() const;

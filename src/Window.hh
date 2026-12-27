@@ -360,6 +360,9 @@ public:
     //@}
 
     void applyDecorations();
+    /// external tabs take space from a maximized window: fit the window
+    /// again after the tabs appeared, disappeared or changed their size
+    void refitMaximized();
     void toggleDecoration();
 
     unsigned int decorationMask() const;

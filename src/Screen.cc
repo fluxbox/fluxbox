@@ -818,8 +818,10 @@ void BScreen::reconfigureTabs() {
             focusControl().focusedOrderWinList().clientList();
     std::list<Focusable *>::const_iterator it = winlist.begin(),
                                            it_end = winlist.end();
-    for (; it != it_end; ++it)
+    for (; it != it_end; ++it) {
         (*it)->fbwindow()->applyDecorations();
+        (*it)->fbwindow()->refitMaximized();
+    }
 }
 
 static void parseStruts(const std::string &s, int &l, int &r, int &t, int &b) {

@@ -755,9 +755,10 @@ tabs. Inside of it there are three main options:
     varies according to the amount of windows grouped.
 
 *Hide Single Tabs*:::
-    When this option is on, tabs are not shown when there is only a single
-    window in a tab group; they will only appear when multiple windows are
-    grouped together.
+    When this option is on, external tabs are not shown when there is only a
+    single window in a tab group; they will only appear when multiple windows
+    are grouped together. Windows without a titlebar always keep their tab.
+    To group a window without a tab, drag it by its titlebar.
 
 *Maximize Over*:::
     When this option is on, maximizing a window will disregard the size and
@@ -1008,7 +1009,7 @@ pattern is acceptable. See the section *CLIENT PATTERNS* in either
 Default: *{static groups} (workspace)*
 
 *session.screen0.{iconbar|clientMenu|tabs}.usePixmap*: 'boolean'::
-When any of these are set to True, Fluxbox will show the native icon of
+When any of these are set to True, fluxbox will show the native icon of
 applications in the corresponding location (to the left of the window or
 icon title).
 +
@@ -1056,9 +1057,10 @@ outside the window.
 Default: *True*
 
 *session.screen0.tabs.hideSingle*: 'boolean'::
-This specifies whether tabs should be suppressed when there is only a single
-window in a tabbing group (i.e. when only one tab would be shown in connection
-with a given window).
+This specifies whether external tabs should be suppressed when there is only a
+single window in a tabbing group (i.e. when only one tab would be shown in
+connection with a given window). It has no effect on tabs in the titlebar and
+on windows without a titlebar.
 +
 Default: *False*
 
