@@ -341,24 +341,14 @@ void update_update_keys_file_for_nextwindow_syntax_changes(FbTk::ResourceManager
     size_t pos = 0;
     while (true) {
         const char *keyfile = whole_keyfile.c_str();
-        const char *loc = 0;
         size_t old_pos = pos;
         // find the first position that matches any of next/prevwindow/group
-        if ((loc = FbTk::StringUtil::strcasestr(keyfile + old_pos,
-                        "nextwindow")))
-            pos = (loc - keyfile) + 10;
-        if ((loc = FbTk::StringUtil::strcasestr(keyfile + old_pos,
-                        "prevwindow")))
-            pos = (pos > old_pos && keyfile + pos < loc) ?
-                pos : (loc - keyfile) + 10;
-        if ((loc = FbTk::StringUtil::strcasestr(keyfile + old_pos,
-                        "nextgroup")))
-            pos = (pos > old_pos && keyfile + pos < loc) ?
-                pos : (loc - keyfile) + 9;
-        if ((loc = FbTk::StringUtil::strcasestr(keyfile + old_pos,
-                        "prevgroup")))
-            pos = (pos > old_pos && keyfile + pos < loc) ?
-                pos : (loc - keyfile) + 9;
+        for (const string action : { "nextwindow", "prevwindow", "nextgroup", "prevgroup" }) {
+            const size_t loc = FbTk::StringUtil::findNoCase(whole_keyfile, action, old_pos);
+            if (loc != string::npos && (pos == old_pos || loc <= pos)) {
+                pos = loc + action.size();
+            }
+        }
         if (pos == old_pos)
             break;
 

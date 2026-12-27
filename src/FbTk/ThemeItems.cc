@@ -359,15 +359,16 @@ void ThemeItem<Shape::ShapePlace>::setDefaultValue() {
 
 template <>
 void ThemeItem<Shape::ShapePlace>::setFromString(const char *str) {
+    const std::string value(str);
     int places = 0;
 
-    if (StringUtil::strcasestr(str, "topleft") != 0)
+    if (StringUtil::findNoCase(value, "topleft") != std::string::npos)
         places |= Shape::TOPLEFT;
-    if (StringUtil::strcasestr(str, "topright") != 0)
+    if (StringUtil::findNoCase(value, "topright") != std::string::npos)
         places |= Shape::TOPRIGHT;
-    if (StringUtil::strcasestr(str, "bottomleft") != 0)
+    if (StringUtil::findNoCase(value, "bottomleft") != std::string::npos)
         places |= Shape::BOTTOMLEFT;
-    if (StringUtil::strcasestr(str, "bottomright") != 0)
+    if (StringUtil::findNoCase(value, "bottomright") != std::string::npos)
         places |= Shape::BOTTOMRIGHT;
 
     *(*this) = static_cast<Shape::ShapePlace>(places);

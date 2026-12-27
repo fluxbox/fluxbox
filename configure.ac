@@ -123,7 +123,6 @@ AC_CHECK_FUNCS([ \
 	snprintf \
 	sqrt \
 	strcasecmp \
-	strcasestr \
 	strchr \
 	strstr \
 	strtol \

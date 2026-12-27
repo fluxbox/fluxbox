@@ -30,59 +30,9 @@ size_t search_str_textstart(const std::string& text, const std::string& pattern)
     return i;
 }
 
-// finds 'pattern' in 'text', case insensitive.
-// returns position or std::string::npos if not found.
-//
-// implements Boyer–Moore–Horspool
-size_t search_str_bmh(const std::string& text, const std::string& pattern) {
-
-    if (pattern.empty()) {
-        return 0;
-    }
-    if (text.empty() || pattern.size() > text.size()) {
-        return std::string::npos;
-    }
-
-    const size_t tlen = text.size();
-    const size_t plen = pattern.size();
-    size_t t; // index in text
-
-    // simple case, no need to be too clever
-    if (plen == 1) {
-        const unsigned char b = toLowerByte(pattern[0]);
-        for (t = 0; t < tlen; t++) {
-            if (b == toLowerByte(text[t])) {
-                return t;
-            }
-        }
-        return std::string::npos;
-    }
-
-    // prepare skip-table
-    //
-    size_t       skip[256];
-    const size_t pe = plen - 1; // end index in pattern
-    size_t       p;             // index in pattern
-
-    for (p = 0; p < sizeof(skip)/sizeof(skip[0]); p++) {
-        skip[p] = plen;
-    }
-    for (p = 0; p < pe; p++) {
-        skip[toLowerByte(pattern[p])] = pe - p;
-    }
-
-    // match
-    //
-    for (t = 0; (t+pe) < tlen; ) {
-        for (p = pe; toLowerByte(text[t+p]) == toLowerByte(pattern[p]); p--) {
-            if (p == 0) {
-                return t;
-            }
-        }
-        t += skip[toLowerByte(text[t+pe])];
-    }
-
-    return std::string::npos;
+// finds 'pattern' anywhere in 'text'
+size_t search_str_somewhere(const std::string& text, const std::string& pattern) {
+    return FbTk::StringUtil::findNoCase(text, pattern);
 }
 
 
@@ -100,7 +50,7 @@ void MenuSearch::setMode(MenuSearch::Mode m) {
     if (m == NOWHERE) {
         search_str = search_str_nowhere;
     } else if (m == SOMEWHERE) {
-        search_str = search_str_bmh;
+        search_str = search_str_somewhere;
     } else {
         search_str = search_str_textstart;
     }

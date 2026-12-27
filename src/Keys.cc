@@ -533,12 +533,12 @@ bool Keys::addBinding(const string &linebuffer) {
             if (!first_new_key)
                 return false;
 
-            const char *str = FbTk::StringUtil::strcasestr(linebuffer.c_str(),
-                   val[argc].c_str());
-            if (str) // +1 to skip ':'
-                current_key->m_command.reset(FbTk::CommandParser<void>::instance().parse(str + 1));
+            const size_t pos = FbTk::StringUtil::findNoCase(linebuffer, val[argc]);
+            if (pos != std::string::npos) { // +1 to skip ':'
+                current_key->m_command.reset(FbTk::CommandParser<void>::instance().parse(linebuffer.substr(pos + 1)));
+            }
 
-            if (!str || current_key->m_command == 0 || mod)
+            if (pos == std::string::npos || current_key->m_command == 0 || mod)
                 return false;
 
             // success

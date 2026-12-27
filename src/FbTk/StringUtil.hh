@@ -46,8 +46,9 @@ int extractNumber(const std::string& in, unsigned long long& out);
 std::string number2String(long long num);
 std::string number2HexString(long long num);
 
-/// Similar to `strstr' but this function ignores the case of both strings
-const char *strcasestr(const char *str, const char *ptn);
+/// Similar to text.find(pattern, pos) but ignores the case of ASCII letters
+/// @return position of the first match at or after pos, std::string::npos if none
+size_t findNoCase(const std::string &text, const std::string &pattern, size_t pos = 0);
 
 /// expands ~ to value of ${HOME} enviroment variable
 std::string expandFilename(const std::string &filename);

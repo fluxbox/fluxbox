@@ -157,14 +157,16 @@ void ThemeItem<MenuTheme::BulletType>::setDefaultValue() {
 template <>
 void ThemeItem<MenuTheme::BulletType>::setFromString(const char *str) {
 
+    const std::string value(str);
+
     // do nothing
-    if (StringUtil::strcasestr(str, "empty") != 0)
+    if (StringUtil::findNoCase(value, "empty") != std::string::npos)
         m_value = MenuTheme::EMPTY;
-    else if (StringUtil::strcasestr(str, "square") != 0)
+    else if (StringUtil::findNoCase(value, "square") != std::string::npos)
         m_value = MenuTheme::SQUARE;
-    else if (StringUtil::strcasestr(str, "triangle") != 0)
+    else if (StringUtil::findNoCase(value, "triangle") != std::string::npos)
         m_value = MenuTheme::TRIANGLE;
-    else if (StringUtil::strcasestr(str, "diamond") != 0)
+    else if (StringUtil::findNoCase(value, "diamond") != std::string::npos)
         m_value = MenuTheme::DIAMOND;
     else
         setDefaultValue();

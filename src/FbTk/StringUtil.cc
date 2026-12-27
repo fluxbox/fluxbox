@@ -160,24 +160,17 @@ std::string number2HexString(long long num) {
 }
 
 
-/**
-   Tries to find a string in another and
-   ignoring the case of the characters
-   Returns 0 on failure else pointer to str.
-*/
-const char *strcasestr(const char *str, const char *ptn) {
-    const char *s2, *p2;
-    for( ; *str; str++) {
-        for(s2=str, p2=ptn; ; s2++,p2++) {
-            // check if we reached the end of ptn, if so, return str
-            if (!*p2)
-                return str;
-            // check if the chars match(ignoring case)
-            if (toupper(*s2) != toupper(*p2))
-                break;
-        }
+size_t findNoCase(const string &text, const string &pattern, size_t pos) {
+    if (pos > text.size()) {
+        return string::npos;
     }
-    return 0;
+    if (pattern.empty()) {
+        return pos;
+    }
+    const string::const_iterator it = std::search(text.begin() + pos, text.end(),
+            pattern.begin(), pattern.end(),
+            [](char a, char b) { return toLowerByte(a) == toLowerByte(b); });
+    return it != text.end() ? static_cast<size_t>(it - text.begin()) : string::npos;
 }
 
 

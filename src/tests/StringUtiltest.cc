@@ -56,31 +56,38 @@ void testExpandFilename() {
     cerr<<endl;
 }
 
-void testStrcasestr() {
-    cerr<<"test1 ";
-    if (StringUtil::strcasestr("Test", "TEST") == strcasestr("Test", "TEST"))
-        cerr<<"ok."<<endl;
-    else
-        cerr<<"faild."<<endl;
-
-    cerr<<"test2 ";
-    if (StringUtil::strcasestr("Test", "ESTabc") == strcasestr("Test", "ESTabc"))
-        cerr<<"ok."<<endl;
-    else
-        cerr<<"faild."<<endl;
-
-    cerr<<"test3 ";
-    if (StringUtil::strcasestr("TeSt", "abcTEStabc") == strcasestr("TeSt", "abcTEStabc"))
-        cerr<<"ok."<<endl;
-    else
-        cerr<<"faild."<<endl;
-
-    cerr<<"test4 ";
-    if (StringUtil::strcasestr("TEST", "_TEST;_") == strcasestr("TEST", "_TEST;_"))
-        cerr<<"ok."<<endl;
-    else
-        cerr<<"faild."<<endl;
-
+void testFindNoCase() {
+    const size_t npos = string::npos;
+    const struct {
+        const char *text;
+        const char *pattern;
+        size_t pos;
+        size_t expected;
+    } tests[] = {
+        { "Test", "TEST", 0, 0 },
+        { "abcTeStabc", "tEsT", 0, 3 },
+        { "xfce4-terminal", "TERM", 0, 6 },
+        { "aab", "AB", 0, 1 },           // overlapping start
+        { "Test", "TESTabc", 0, npos },  // pattern longer than text
+        { "Test", "x", 0, npos },
+        { "", "x", 0, npos },
+        { "", "", 0, 0 },
+        { "Test", "", 0, 0 },
+        { "test Test", "TEST", 1, 5 },   // starts at pos
+        { "test", "test", 1, npos },
+        { "test", "t", 4, npos },
+        { "test", "t", npos, npos },     // pos outside of text
+        { "Gr\xc3\xb6\xc3\x9f" "e", "\xc3\x9f" "E", 0, 4 }, // UTF-8
+    };
+    for (size_t i = 0; i < sizeof(tests) / sizeof(tests[0]); ++i) {
+        const size_t found = StringUtil::findNoCase(tests[i].text, tests[i].pattern, tests[i].pos);
+        cerr<<"test"<<i + 1<<" ";
+        if (found == tests[i].expected) {
+            cerr<<"ok."<<endl;
+        } else {
+            cerr<<"faild: "<<found<<endl;
+        }
+    }
 }
 
 void testShellQuote() {
@@ -164,8 +171,8 @@ int main() {
     testStringtok();
     cerr<<"Testing expandFilename."<<endl;
     testExpandFilename();
-    cerr<<"Testing strcasestr."<<endl;
-    testStrcasestr();
+    cerr<<"Testing findNoCase."<<endl;
+    testFindNoCase();
     cerr<<"Testing shellQuote."<<endl;
     testShellQuote();
 }
