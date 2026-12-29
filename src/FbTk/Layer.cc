@@ -291,6 +291,27 @@ void Layer::lower(LayerItem &item) {
     m_manager.stackingChanged();
 }
 
+// Move 'item' to just above or just below 'sibling', both in this layer
+void Layer::stackNextTo(LayerItem &item, LayerItem &sibling, bool above) {
+    iterator it = std::find(itemList().begin(), itemList().end(), &item);
+    if (&item == &sibling || it == itemList().end() ||
+        std::find(itemList().begin(), itemList().end(), &sibling) == itemList().end())
+        return;
+
+    itemList().erase(it);
+    it = std::find(itemList().begin(), itemList().end(), &sibling);
+    // top is front
+    if (!above)
+        ++it;
+    it = itemList().insert(it, &item);
+
+    if (it == itemList().begin())
+        stackBelowItem(item, m_manager.getLowestItemAboveLayer(m_layernum));
+    else
+        stackBelowItem(item, *--it);
+    m_manager.stackingChanged();
+}
+
 void Layer::raiseLayer(LayerItem &item) {
     m_manager.raiseLayer(item);
 }

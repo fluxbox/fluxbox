@@ -48,6 +48,7 @@ public:
     void alignItem(LayerItem &item);
     int countWindows();
     void stackBelowItem(LayerItem &item, LayerItem *above);
+    void stackNextTo(LayerItem &item, LayerItem &sibling, bool above);
     LayerItem *getLowestItem();
     const ItemList &itemList() const { return m_items; }
     ItemList &itemList() { return m_items; }
