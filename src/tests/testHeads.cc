@@ -551,6 +551,101 @@ int test_strutBand() {
     return failed;
 }
 
+int test_workArea() {
+
+    printf("testing Heads: workArea\n");
+
+    typedef std::vector<Rect> V;
+
+    // 1280x1024 and right of it 1024x768, aligned at the top: the
+    // example of _NET_WM_STRUT_PARTIAL, with a dead area below head 2
+    const Monitors uneven_monitors = {
+        { "A", { 0,    0, 1280, 1024 }, { "A" }, true },
+        { "B", { 1280, 0, 1024, 768 },  { "B" }, false },
+    };
+    Heads::Info uneven_info = info(HeadList(), uneven_monitors);
+    uneven_info.root_width = 2304;
+    uneven_info.root_height = 1024;
+    Heads uneven;
+    uneven.set(uneven_info);
+
+    // two heads of the same size side by side
+    const Monitors even_monitors = {
+        { "A", { 0,    0, 1920, 1080 }, { "A" }, true },
+        { "B", { 1920, 0, 1920, 1080 }, { "B" }, false },
+    };
+    Heads::Info even_info = info(HeadList(), even_monitors);
+    even_info.root_width = 3840;
+    even_info.root_height = 1080;
+    Heads even;
+    even.set(even_info);
+
+    // four heads of the same size, two by two
+    const Monitors quad_monitors = {
+        { "A", { 0,    0,    1920, 1080 }, { "A" }, true },
+        { "B", { 1920, 0,    1920, 1080 }, { "B" }, false },
+        { "C", { 0,    1080, 1920, 1080 }, { "C" }, false },
+        { "D", { 1920, 1080, 1920, 1080 }, { "D" }, false },
+    };
+    Heads::Info quad_info = info(HeadList(), quad_monitors);
+    quad_info.root_width = 3840;
+    quad_info.root_height = 2160;
+    Heads quad;
+    quad.set(quad_info);
+
+    int failed = 0;
+    unsigned int i = 0;
+    char buf[128];
+
+    struct _t {
+        const char *what;
+        const Heads &heads;
+        V free_parts;
+        const char *truth;
+    };
+
+    const _t tests[] = {
+        { "uneven, nothing reserved: no dead area", uneven,
+          V{ { 0, 0, 1280, 1024 }, { 1280, 0, 1024, 768 } },
+          "2304x768+0+0" },
+        { "uneven, 50 px at the bottom of the small head", uneven,
+          V{ { 0, 0, 1280, 1024 }, { 1280, 0, 1024, 718 } },
+          "2304x718+0+0" },
+        { "30 px at the bottom of one head", even,
+          V{ { 0, 0, 1920, 1080 }, { 1920, 0, 1920, 1050 } },
+          "3840x1050+0+0" },
+        { "30 px on the edge between the heads: ignored", even,
+          V{ { 0, 0, 1920, 1080 }, { 1950, 0, 1890, 1080 } },
+          "3840x1080+0+0" },
+        { "a strut of 1968 px from the left", even,
+          V{ { 1920, 0, 0, 1080 }, { 1968, 0, 1872, 1080 } },
+          "1872x1080+1968+0" },
+        { "everything reserved", even,
+          V{ { 1920, 0, 0, 1080 }, { 3840, 0, 0, 1080 } },
+          "0x0+0+0" },
+        { "two by two, nothing reserved: all four heads", quad,
+          V{ { 0, 0, 1920, 1080 }, { 1920, 0, 1920, 1080 },
+             { 0, 1080, 1920, 1080 }, { 1920, 1080, 1920, 1080 } },
+          "3840x2160+0+0" },
+        { "two by two, 30 px at the bottom of a lower head", quad,
+          V{ { 0, 0, 1920, 1080 }, { 1920, 0, 1920, 1080 },
+             { 0, 1080, 1920, 1050 }, { 1920, 1080, 1920, 1080 } },
+          "3840x2130+0+0" },
+        { "two by two, 30 px on top of a lower head: ignored", quad,
+          V{ { 0, 0, 1920, 1080 }, { 1920, 0, 1920, 1080 },
+             { 0, 1110, 1920, 1050 }, { 1920, 1080, 1920, 1080 } },
+          "3840x2160+0+0" },
+    };
+    for (const _t &t : tests) {
+        const Rect r = t.heads.workArea(t.free_parts);
+        snprintf(buf, sizeof(buf), "%dx%d+%d+%d", r.width, r.height, r.x, r.y);
+        failed += check(i++, t.what, buf, t.truth);
+    }
+
+    printf("done.\n");
+    return failed;
+}
+
 int main() {
 
     int failed = 0;
@@ -560,6 +655,7 @@ int main() {
     failed += test_set();
     failed += test_lookups();
     failed += test_strutBand();
+    failed += test_workArea();
 
     return failed ? 1 : 0;
 }

@@ -1324,17 +1324,30 @@ void Ewmh::updateWorkarea(BScreen &screen) {
      *
      */
 
-    /* !!TODO
-     * Not sure how to handle xinerama stuff here.
-     * So i'm just doing this on the first head.
+    /* The work area of several heads is not their bounding box: icons
+     * placed in a dead area between heads of different sizes would be
+     * lost. Give the largest area that is visible and free everywhere.
      */
+    // heads count from 1; without Xinerama or RandR monitors the root
+    // window is head 1
+    vector<Rect> free_parts;
+    for (int head = 1; head <= screen.numHeads(); ++head) {
+        const int left = static_cast<int>(screen.maxLeft(head));
+        const int top = static_cast<int>(screen.maxTop(head));
+        free_parts.push_back(Rect{
+            left, top,
+            static_cast<int>(screen.maxRight(head)) - left,
+            static_cast<int>(screen.maxBottom(head)) - top });
+    }
+    const Rect workarea = screen.heads().workArea(free_parts);
+
     const unsigned int nr_coords = EWMH_NUM_GEOMETRY * screen.numberOfWorkspaces();
     unsigned long *coords = new unsigned long[nr_coords];
     for (unsigned int i = 0; i < nr_coords; i += EWMH_NUM_GEOMETRY) {
-        coords[i + EWMH_X] = screen.maxLeft(0);
-        coords[i + EWMH_Y] = screen.maxTop(0);
-        coords[i + EWMH_WIDTH] = screen.maxRight(0) - screen.maxLeft(0);
-        coords[i + EWMH_HEIGHT] = screen.maxBottom(0) - screen.maxTop(0);
+        coords[i + EWMH_X] = workarea.x;
+        coords[i + EWMH_Y] = workarea.y;
+        coords[i + EWMH_WIDTH] = workarea.width;
+        coords[i + EWMH_HEIGHT] = workarea.height;
     }
     screen.rootWindow().changeProperty(m_net->workarea,
                                        XA_CARDINAL, 32,
