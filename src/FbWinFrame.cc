@@ -481,21 +481,29 @@ void FbWinFrame::applyState() {
         static_cast<int>(m_state.width), static_cast<int>(m_state.height)
     };
 
+    // Struts can leave (almost) no free area on a head: the sizes can go
+    // below zero, and are then kept large enough for the client to get one
+    // pixel.
+    const int borders = 2 * static_cast<int>(window().borderWidth());
+
     if (m_state.isMaximizedVert()) {
         frame.y = m_screen.maxTop(head);
-        frame.height = m_screen.maxBottom(head) - frame.y - 2*window().borderWidth();
+        frame.height = static_cast<int>(m_screen.maxBottom(head)) - frame.y - borders;
         if (!m_screen.getMaxOverTabs()) {
             frame.y += yOffset();
             frame.height -= heightOffset();
         }
+        frame.height = max(frame.height,
+                           static_cast<int>(titlebarHeight() + handleHeight()) + 1);
     }
     if (m_state.isMaximizedHorz()) {
         frame.x = m_screen.maxLeft(head);
-        frame.width = m_screen.maxRight(head) - frame.x - 2*window().borderWidth();
+        frame.width = static_cast<int>(m_screen.maxRight(head)) - frame.x - borders;
         if (!m_screen.getMaxOverTabs()) {
             frame.x += xOffset();
             frame.width -= widthOffset();
         }
+        frame.width = max(frame.width, 1);
     }
 
     if (m_state.shaded) {
