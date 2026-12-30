@@ -716,7 +716,7 @@ void Toolbar::setPlacement(Toolbar::Placement where) {
         frame.x_hidden += pixel - static_cast<int>(frame.width) - bw;
         break;
     case LEFTBOTTOM:
-        frame.y = head_h - static_cast<int>(frame.height) - bw*2;
+        frame.y += head_h - static_cast<int>(frame.height) - bw*2;
         frame.y_hidden = frame.y;
         frame.x_hidden += pixel - static_cast<int>(frame.width) - bw;
         break;
