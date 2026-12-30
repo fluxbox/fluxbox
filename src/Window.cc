@@ -646,7 +646,7 @@ void FluxboxWindow::init() {
         deiconify(false);
         // check if we should prevent this window from gaining focus
         m_focused = false; // deiconify sets this
-        if (!Fluxbox::instance()->isStartup() && isFocusNew()) {
+        if (!Fluxbox::instance()->isStartup() && isFocusOnMap(*m_client)) {
             Focus::Protection fp = m_focus_protection;
             m_focus_protection &= ~Focus::Deny; // new windows run as "Refuse"
             m_focused = focusRequestFromClient(*m_client);
@@ -743,9 +743,10 @@ void FluxboxWindow::attachClient(WinClient &client, int x, int y) {
         bool is_startup = Fluxbox::instance()->isStartup();
 
         // we use m_focused as a signal to focus the window when mapped
-        if (isFocusNew() && !is_startup)
+        bool focus_on_map = isFocusOnMap(client);
+        if (focus_on_map && !is_startup)
             m_focused = focusRequestFromClient(client);
-        focused_win = (isFocusNew() || is_startup) ? &client : m_client;
+        focused_win = (focus_on_map || is_startup) ? &client : m_client;
 
         m_clientlist.push_back(&client);
     }
@@ -1127,6 +1128,13 @@ bool FluxboxWindow::isFocusNew() const {
     if (m_focus_protection & Focus::Refuse)
         return false;
     return screen().focusControl().focusNew();
+}
+
+bool FluxboxWindow::isFocusOnMap(const WinClient &client) const {
+    // the user's "Gain" wins over what the client asks for
+    if (!(m_focus_protection & Focus::Gain) && client.refusesFocusOnMap())
+        return false;
+    return isFocusNew();
 }
 
 void FluxboxWindow::associateClientWindow() {
@@ -2222,7 +2230,7 @@ void FluxboxWindow::mapRequestEvent(XMapRequestEvent &re) {
     setCurrentClient(*client, false); // focus handled on MapNotify
     deiconify();
 
-    if (isFocusNew()) {
+    if (isFocusOnMap(*client)) {
         m_focused = false; // deiconify sets this
         Focus::Protection fp = m_focus_protection;
         m_focus_protection &= ~Focus::Deny; // goes by "Refuse"
@@ -2230,7 +2238,8 @@ void FluxboxWindow::mapRequestEvent(XMapRequestEvent &re) {
         m_focus_protection = fp;
         if (!m_focused)
             lower();
-    }
+    } else if (client->refusesFocusOnMap())
+        m_focused = false; // deiconify sets this
 
 }
 

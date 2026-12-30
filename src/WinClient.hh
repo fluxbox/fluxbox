@@ -83,6 +83,9 @@ public:
 
     void setFluxboxWindow(FluxboxWindow *win);
 
+    // did the client ask not to be focused when mapped? (_NET_WM_USER_TIME 0)
+    bool refusesFocusOnMap() const;
+
     // does this client have a pending unmap or destroy event?
     bool validateClient() const;
 
