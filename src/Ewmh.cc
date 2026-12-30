@@ -1483,15 +1483,18 @@ bool Ewmh::checkClientMessage(const XClientMessageEvent &ce,
             above_win == winclient) // this would be very wrong :)
             return true;
 
-        FbTk::LayerItem &below_item = winclient->fbwindow()->layerItem();
-        FbTk::LayerItem &above_item = above_win->fbwindow()->layerItem();
+        FbTk::LayerItem &item = winclient->fbwindow()->layerItem();
+        FbTk::LayerItem &sibling = above_win->fbwindow()->layerItem();
 
         // this might break the transient_for layering
 
         // do restack if both items are on the same layer
         // else ignore restack
-        if (&below_item.getLayer() == &above_item.getLayer())
-            below_item.getLayer().stackBelowItem(below_item, &above_item);
+        // TopIf, BottomIf and Opposite depend on which windows overlap, so
+        // they are ignored too
+        if (&item.getLayer() == &sibling.getLayer() &&
+            (ce.data.l[2] == Above || ce.data.l[2] == Below))
+            item.getLayer().stackNextTo(item, sibling, ce.data.l[2] == Above);
 
 
         return true;
