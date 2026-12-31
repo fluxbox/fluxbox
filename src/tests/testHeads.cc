@@ -507,27 +507,33 @@ int test_strutBand() {
         const Heads &heads;
         int head;
         S side;
-        int depth;
+        Rect strip;
         const char *truth;
     };
 
     const _t tests[] = {
         { "at the edge of the screen", desk,
-          3, S::TOP, 26, "top 2560x26+2560+0" },
+          3, S::TOP, { 2560, 0, 2560, 26 }, "top 2560x26+2560+0" },
+        { "short, at the edge of the screen", desk,
+          3, S::TOP, { 3000, 0, 500, 26 }, "top 500x26+3000+0" },
         { "above a dead area", uneven,
-          2, S::BOTTOM, 50, "bottom 1024x306+1280+718" },
+          2, S::BOTTOM, { 1280, 718, 1024, 50 }, "bottom 1024x306+1280+718" },
         { "right of a dead area: not from the shallower bottom", desk,
-          1, S::LEFT, 26, "left 3226x1200+0+1440" },
+          1, S::LEFT, { 3200, 1440, 26, 1200 }, "left 3226x1200+0+1440" },
         { "below another head: from the right, not across the dead area", desk,
-          1, S::TOP, 26, "right 1920x26+3200+1440" },
+          1, S::TOP, { 3200, 1440, 1920, 26 },
+          "right 1920x26+3200+1440" },
+        { "short, below another head: up to the strip's far end", desk,
+          1, S::TOP, { 3660, 1440, 1000, 26 },
+          "right 1460x26+3660+1440" },
         { "right of another head: from the top", uneven,
-          2, S::LEFT, 30, "top 30x768+1280+0" },
+          2, S::LEFT, { 1280, 0, 30, 768 }, "top 30x768+1280+0" },
         { "above another head, one end blocked: from the right", desk,
-          3, S::BOTTOM, 26, "right 2560x26+2560+1414" },
+          3, S::BOTTOM, { 2560, 1414, 2560, 26 }, "right 2560x26+2560+1414" },
         { "heads on all ways", cross,
-          1, S::TOP, 10, "none" },
+          1, S::TOP, { 100, 100, 100, 10 }, "none" },
         { "nothing reserved", desk,
-          1, S::TOP, 0, "none" },
+          1, S::TOP, { 0, 0, 0, 0 }, "none" },
     };
 
     int failed = 0;
@@ -535,7 +541,7 @@ int test_strutBand() {
     char buf[128];
     const char *names[] = { "left", "right", "top", "bottom" };
     for (const _t &t : tests) {
-        const Heads::StrutBand band = t.heads.strutBand(t.head, t.side, t.depth);
+        const Heads::StrutBand band = t.heads.strutBand(t.head, t.side, t.strip);
         const Rect &r = band.rect;
         if (FbTk::Geometry::hasArea(r)) {
             snprintf(buf, sizeof(buf), "%s %dx%d+%d+%d",

@@ -334,56 +334,46 @@ void Slit::updateStrut() {
     // no need for area if we're autohiding or set maximize over
     // or if we dont have any clients
     if (doAutoHide() || *m_rc_maximize_over || !m_visible) {
-        screen().setStrutProperty(frame.window, getOnHead(), 0, 0, 0, 0);
+        screen().setStrutProperty(frame.window, getOnHead(), Heads::Side::TOP,
+                                  FbTk::Geometry::Rect{ 0, 0, 0, 0 });
         // update screen area if we had a strut before
         if (had_strut)
             screen().updateAvailableWorkspaceArea();
         return;
     }
 
-    const unsigned int bw = m_slit_theme->borderWidth() * 2;
-    int left = 0, right = 0, top = 0, bottom = 0;
+    // only what the slit covers
+    const int bw = static_cast<int>(m_slit_theme->borderWidth()) * 2;
+    const FbTk::Geometry::Rect strip = {
+        frame.x, frame.y,
+        static_cast<int>(width()) + bw, static_cast<int>(height()) + bw
+    };
+    Heads::Side side = Heads::Side::TOP;
     switch (placement()) {
     case TOPLEFT:
-        top = height() + bw;
-        break;
-    case LEFTTOP:
-        left = width() + bw;
-        break;
     case TOPCENTER:
-        top = height() + bw;
-        break;
     case TOPRIGHT:
-        top = height() + bw;
-        break;
-    case RIGHTTOP:
-        right = width() + bw;
+        side = Heads::Side::TOP;
         break;
     case BOTTOMLEFT:
-        bottom = height() + bw;
-        break;
-    case LEFTBOTTOM:
-        left = width() + bw;
-        break;
     case BOTTOMCENTER:
-        bottom = height() + bw;
-        break;
     case BOTTOMRIGHT:
-        bottom = height() + bw;
+        side = Heads::Side::BOTTOM;
         break;
-    case RIGHTBOTTOM:
-        right = width() + bw;
-        break;
+    case LEFTTOP:
     case LEFTCENTER:
-        left = width() + bw;
+    case LEFTBOTTOM:
+        side = Heads::Side::LEFT;
         break;
+    case RIGHTTOP:
     case RIGHTCENTER:
-        right = width() + bw;
+    case RIGHTBOTTOM:
+        side = Heads::Side::RIGHT;
         break;
     }
 
-    m_strut = screen().requestStrut(getOnHead(), left, right, top, bottom);
-    screen().setStrutProperty(frame.window, getOnHead(), left, right, top, bottom);
+    m_strut = screen().requestStrut(getOnHead(), side, strip);
+    screen().setStrutProperty(frame.window, getOnHead(), side, strip);
     screen().updateAvailableWorkspaceArea();
 }
 

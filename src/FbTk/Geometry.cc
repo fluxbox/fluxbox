@@ -171,6 +171,21 @@ Rect largestFreeRectangle(const std::vector<Rect> &regions,
     return best;
 }
 
+Rect largestFreePart(const Rect &area, const std::vector<Rect> &obstacles) {
+
+    // the area is a region that is free as a whole, an obstacle one that
+    // has no free part
+    std::vector<Rect> regions(1, area), free_parts(1, area);
+    for (const Rect &o : obstacles) {
+        const Rect r = intersection(o, area);
+        if (hasArea(r)) {
+            regions.push_back(r);
+            free_parts.push_back(Rect{ r.x, r.y, 0, 0 });
+        }
+    }
+    return largestFreeRectangle(regions, free_parts);
+}
+
 Rect gridCell(const Rect &area, unsigned int rows, unsigned int cols,
               unsigned int row, unsigned int col) {
 

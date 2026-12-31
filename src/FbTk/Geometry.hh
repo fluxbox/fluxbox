@@ -180,6 +180,13 @@ Rect largestFreeRectangle(const std::vector<Rect> &regions,
                           const std::vector<Rect> &free_parts);
 
 /*
+ * The largest rectangle (by area) inside 'area' that overlaps none of
+ * 'obstacles', e.g. a head without what panels reserve on it.
+ * @returns the rectangle, or one with width == height == 0 if nothing is free
+ */
+Rect largestFreePart(const Rect &area, const std::vector<Rect> &obstacles);
+
+/*
  * One cell of 'area' split into rows x cols cells of the same size. The
  * division leaves a rest of up to cols - 1 pixels in width and rows - 1
  * in height; the cells of the last column and of the last row get it, so

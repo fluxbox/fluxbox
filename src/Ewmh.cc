@@ -26,6 +26,7 @@
 #include "WinClient.hh"
 #include "Workspace.hh"
 #include "Layer.hh"
+#include "Strut.hh"
 #include "fluxbox.hh"
 #include "FbWinFrameTheme.hh"
 #include "FocusControl.hh"
@@ -57,7 +58,6 @@ using std::endl;
 using std::vector;
 using std::list;
 using FbTk::Geometry::Rect;
-using FbTk::Geometry::intersection;
 
 // mipspro has no new(nothrow)
 #if defined sgi && ! defined GCC
@@ -371,8 +371,8 @@ bool setFullscreenMonitors(FluxboxWindow &win, const int mon[FULLSCREEN_EDGES]) 
  * know heads: the band of a panel on an edge between two heads starts at
  * the edge of the screen, so it covers the head it crosses, too.
  *
- * On a head, a band takes the whole edge, however short its start/end
- * range is: the free area of a head is always a rectangle.
+ * Only the band is reserved, not the whole edge. Still, the free area of a
+ * head is one rectangle, see HeadArea.
  */
 enum { SP_LEFT, SP_RIGHT, SP_TOP, SP_BOTTOM,
        SP_LEFT_START, SP_LEFT_END, SP_RIGHT_START, SP_RIGHT_END,
@@ -430,39 +430,16 @@ Rect strutBand(int side, const long *sp, int sw, int sh) {
     }
 }
 
-// space reserved at each edge of a head, in pixels from that edge
-struct EdgeInsets {
-    int left = 0, right = 0, top = 0, bottom = 0;
-
-    bool any() const { return left || right || top || bottom; }
-};
-
 Strut *requestPartialStrut(BScreen &screen, const long *sp) {
     const int sw = static_cast<int>(screen.width());
     const int sh = static_cast<int>(screen.height());
-    const int nh = screen.numHeads();
-    const Rect left = strutBand(SP_LEFT, sp, sw, sh);
-    const Rect right = strutBand(SP_RIGHT, sp, sw, sh);
-    const Rect top = strutBand(SP_TOP, sp, sw, sh);
-    const Rect bottom = strutBand(SP_BOTTOM, sp, sw, sh);
-    Strut *strut = 0;
-
-    // heads count from 1; without Xinerama or RandR monitors the root
-    // window is head 1
-    for (int head = 1; head <= nh; ++head) {
-        const Rect h = screen.getHeadRect(head);
-        EdgeInsets insets;
-        insets.left = intersection(left, h).width;
-        insets.right = intersection(right, h).width;
-        insets.top = intersection(top, h).height;
-        insets.bottom = intersection(bottom, h).height;
-
-        if (insets.any()) {
-            strut = screen.requestStrut(head, insets.left, insets.right,
-                                        insets.top, insets.bottom, strut);
-        }
-    }
-    return strut;
+    EdgeStrips bands;
+    bands.left = strutBand(SP_LEFT, sp, sw, sh);
+    bands.right = strutBand(SP_RIGHT, sp, sw, sh);
+    bands.top = strutBand(SP_TOP, sp, sw, sh);
+    bands.bottom = strutBand(SP_BOTTOM, sp, sw, sh);
+    // every head they lie on
+    return screen.requestStrut(0, bands);
 }
 
 } // end anonymous namespace
@@ -1332,12 +1309,7 @@ void Ewmh::updateWorkarea(BScreen &screen) {
     // window is head 1
     vector<Rect> free_parts;
     for (int head = 1; head <= screen.numHeads(); ++head) {
-        const int left = static_cast<int>(screen.maxLeft(head));
-        const int top = static_cast<int>(screen.maxTop(head));
-        free_parts.push_back(Rect{
-            left, top,
-            static_cast<int>(screen.maxRight(head)) - left,
-            static_cast<int>(screen.maxBottom(head)) - top });
+        free_parts.push_back(screen.maxArea(head));
     }
     const Rect workarea = screen.heads().workArea(free_parts);
 

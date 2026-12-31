@@ -149,15 +149,19 @@ public:
     };
 
     /**
-     * How to describe @a depth pixels reserved along a side of @a head
-     * without claiming space of another head.
+     * How to describe @a strip, reserved along a side of @a head, without
+     * claiming space of another head.
      *
      * Usually the band starts behind that side. If another head is there,
      * the strip can still be reached from one of its two ends: the
      * shallower band is taken. A dead area no head shows doesn't matter.
+     * From an end, the band also covers what is free of @a head between
+     * that end and a short strip.
+     * @param strip in root window coordinates
      * @return the band, without area if there are heads on all three ways
      */
-    StrutBand strutBand(int head, Side side, int depth) const;
+    StrutBand strutBand(int head, Side side,
+                        const FbTk::Geometry::Rect &strip) const;
 
     /**
      * The largest rectangle that is free and visible: it covers no dead

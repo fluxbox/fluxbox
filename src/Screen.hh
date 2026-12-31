@@ -60,6 +60,7 @@ class FluxboxWindow;
 class WinClient;
 class Workspace;
 class Strut;
+struct EdgeStrips;
 class Slit;
 class Toolbar;
 class HeadArea;
@@ -179,6 +180,9 @@ public:
     unsigned int maxTop(int head) const;
      /// @return maximum screen bound at bottom for the specified xinerama head
     unsigned int maxBottom(int head) const;
+    /// @return maxLeft() etc. as one rectangle; without area, or with a
+    ///         negative size, if nothing is free
+    FbTk::Geometry::Rect maxArea(int head) const;
     /// @return true if window is kde dock app
     bool isKdeDockapp(Window win) const;
     /// @return true if dock app was added, else false
@@ -501,19 +505,25 @@ public:
     FluxboxWindow *createWindow(Window clientwin);
     /// creates a window frame for a winclient. The client is attached to the window
     FluxboxWindow *createWindow(WinClient &client);
-    /// request workspace space, i.e "don't maximize over this area".
-    /// 'next' chains the new strut(s) to struts on other heads, so one
-    /// clearStrut() removes them all.
-    Strut *requestStrut(int head, int left, int right, int top, int bottom,
-                        Strut *next = 0);
+    /// request workspace space, i.e "don't maximize over this area":
+    /// so many pixels along the whole edges of 'head', 0 = of every head.
+    /// One clearStrut() removes the strut(s).
+    /// @return 0 if nothing is reserved, as for the next two
+    Strut *requestStrut(int head, int left, int right, int top, int bottom);
+    /// the same for a strip in root window coordinates along one side
+    Strut *requestStrut(int head, Heads::Side side,
+                        const FbTk::Geometry::Rect &strip);
+    /// the same for one strip per side. Each head gets the parts that lie
+    /// on it. 'next' chains the new strut(s) to others
+    Strut *requestStrut(int head, const EdgeStrips &strips, Strut *next = 0);
     /// remove requested space and destroy strut
     void clearStrut(Strut *strut);
-    /// publish fluxbox's own reservation (head-relative, as for
-    /// requestStrut()) as _NET_WM_STRUT_PARTIAL on 'win', so clients can
-    /// see it. Without a reservation, or if other heads are in the way on
-    /// all sides (see Heads::strutBand()), the property is removed
-    void setStrutProperty(FbTk::FbWindow &win, int head,
-                          int left, int right, int top, int bottom) const;
+    /// publish fluxbox's own reservation (as for requestStrut()) as
+    /// _NET_WM_STRUT_PARTIAL on 'win', so clients can see it. If 'strip'
+    /// has no area, or if other heads are in the way on all sides (see
+    /// Heads::strutBand()), the property is removed
+    void setStrutProperty(FbTk::FbWindow &win, int head, Heads::Side side,
+                          const FbTk::Geometry::Rect &strip) const;
     /// updates max avaible area for the workspace
     void updateAvailableWorkspaceArea();
 

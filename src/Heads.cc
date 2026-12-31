@@ -202,16 +202,10 @@ Rect Heads::beyond(int head, Side side) const {
     }
 }
 
-Heads::StrutBand Heads::strutBand(int head, Side side, int depth) const {
-    // the strip along that side of the head
-    Rect s = rect(head);
+Heads::StrutBand Heads::strutBand(int head, Side side, const Rect &strip) const {
+    const Rect own = rect(head);
+    const Rect s = intersection(strip, own);
     const bool upright = side == Side::LEFT || side == Side::RIGHT;
-    if (side == Side::RIGHT) {
-        s.x += s.width - depth;
-    } else if (side == Side::BOTTOM) {
-        s.y += s.height - depth;
-    }
-    (upright ? s.width : s.height) = depth;
 
     StrutBand best = { side, Rect{ 0, 0, 0, 0 } };
     if (!hasArea(s)) {
@@ -226,28 +220,29 @@ Heads::StrutBand Heads::strutBand(int head, Side side, int depth) const {
     const Side from[] = { side, upright ? Side::TOP : Side::LEFT,
                           upright ? Side::BOTTOM : Side::RIGHT };
     for (Side f : from) {
-        // the way from the edge of the screen to the strip, and both
+        // the way from the edge of the screen to the head, along the
+        // strip, and the band from that edge to the end of the strip
         Rect way = s, band = s;
         int band_depth = 0;
         switch (f) {
         case Side::LEFT:
             way.x = band.x = 0;
-            way.width = s.x;
+            way.width = own.x;
             band_depth = band.width = right;
             break;
         case Side::RIGHT:
-            way.x = right;
-            way.width = m_root_width - right;
+            way.x = own.x + own.width;
+            way.width = m_root_width - way.x;
             band_depth = band.width = m_root_width - s.x;
             break;
         case Side::TOP:
             way.y = band.y = 0;
-            way.height = s.y;
+            way.height = own.y;
             band_depth = band.height = bottom;
             break;
         case Side::BOTTOM:
-            way.y = bottom;
-            way.height = m_root_height - bottom;
+            way.y = own.y + own.height;
+            way.height = m_root_height - way.y;
             band_depth = band.height = m_root_height - s.y;
             break;
         }
