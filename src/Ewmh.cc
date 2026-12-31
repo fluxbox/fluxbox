@@ -26,6 +26,7 @@
 #include "WinClient.hh"
 #include "Workspace.hh"
 #include "Layer.hh"
+#include "Strut.hh"
 #include "fluxbox.hh"
 #include "FbWinFrameTheme.hh"
 #include "FocusControl.hh"
@@ -37,6 +38,7 @@
 #include "FbTk/LayerItem.hh"
 #include "FbTk/Layer.hh"
 #include "FbTk/FbPixmap.hh"
+#include "FbTk/Geometry.hh"
 #include "FbTk/StringSeq.hh"
 
 #include <X11/Xproto.h>
@@ -55,6 +57,7 @@ using std::cerr;
 using std::endl;
 using std::vector;
 using std::list;
+using FbTk::Geometry::Rect;
 
 // mipspro has no new(nothrow)
 #if defined sgi && ! defined GCC
@@ -354,6 +357,91 @@ bool setFullscreenMonitors(FluxboxWindow &win, const int mon[FULLSCREEN_EDGES]) 
                                      mon[WindowState::FULLSCREEN_RIGHT]);
 }
 
+/* From Extended Window Manager Hints, 1.5:
+ *
+ * _NET_WM_STRUT_PARTIAL, left, right, top, bottom, left_start_y,
+ * left_end_y, right_start_y, right_end_y, top_start_x, top_end_x,
+ * bottom_start_x, bottom_end_x,CARDINAL[12]/32
+ *
+ * Struts MUST be specified in root window coordinates, that is, they
+ * are not relative to the edges of any view port or Xinerama monitor.
+ *
+ * Fluxbox keeps struts per head, measured from the head's edges. Each
+ * head loses the part of the band that lies on it. The property does not
+ * know heads: the band of a panel on an edge between two heads starts at
+ * the edge of the screen, so it covers the head it crosses, too.
+ *
+ * Only the band is reserved, not the whole edge. Still, the free area of a
+ * head is one rectangle, see HeadArea.
+ */
+enum { SP_LEFT, SP_RIGHT, SP_TOP, SP_BOTTOM,
+       SP_LEFT_START, SP_LEFT_END, SP_RIGHT_START, SP_RIGHT_END,
+       SP_TOP_START, SP_TOP_END, SP_BOTTOM_START, SP_BOTTOM_END,
+       SP_COUNT };                // items in _NET_WM_STRUT_PARTIAL
+
+// 'v' kept within one pixel outside [0, limit]: a client's value can
+// then neither overflow an int nor reach a head it doesn't reach
+// unclamped
+int clampNearRoot(long v, long limit) {
+    return static_cast<int>(std::max(-1L, std::min(v, limit + 1)));
+}
+
+/*
+ * The band one edge of _NET_WM_STRUT_PARTIAL reserves, in root window
+ * pixels: 'depth' pixels from that edge of the root, along
+ * [first, last] (inclusive, as in the property) of the edge.
+ */
+Rect strutBand(int side, const long *sp, int sw, int sh) {
+    const bool vertical = (side == SP_LEFT || side == SP_RIGHT);
+    const long depth_limit = vertical ? sw : sh;
+    const long along_limit = vertical ? sh : sw;
+
+    int first = 0, last = 0;
+    switch (side) {
+    case SP_LEFT:
+        first = clampNearRoot(sp[SP_LEFT_START], along_limit);
+        last = clampNearRoot(sp[SP_LEFT_END], along_limit);
+        break;
+    case SP_RIGHT:
+        first = clampNearRoot(sp[SP_RIGHT_START], along_limit);
+        last = clampNearRoot(sp[SP_RIGHT_END], along_limit);
+        break;
+    case SP_TOP:
+        first = clampNearRoot(sp[SP_TOP_START], along_limit);
+        last = clampNearRoot(sp[SP_TOP_END], along_limit);
+        break;
+    default: // SP_BOTTOM
+        first = clampNearRoot(sp[SP_BOTTOM_START], along_limit);
+        last = clampNearRoot(sp[SP_BOTTOM_END], along_limit);
+        break;
+    }
+    const int depth = std::max(0, clampNearRoot(sp[side], depth_limit));
+    const int length = last - first + 1;
+
+    switch (side) {
+    case SP_LEFT:
+        return Rect{ 0, first, depth, length };
+    case SP_RIGHT:
+        return Rect{ sw - depth, first, depth, length };
+    case SP_TOP:
+        return Rect{ first, 0, length, depth };
+    default: // SP_BOTTOM
+        return Rect{ first, sh - depth, length, depth };
+    }
+}
+
+Strut *requestPartialStrut(BScreen &screen, const long *sp) {
+    const int sw = static_cast<int>(screen.width());
+    const int sh = static_cast<int>(screen.height());
+    EdgeStrips bands;
+    bands.left = strutBand(SP_LEFT, sp, sw, sh);
+    bands.right = strutBand(SP_RIGHT, sp, sw, sh);
+    bands.top = strutBand(SP_TOP, sp, sw, sh);
+    bands.bottom = strutBand(SP_BOTTOM, sp, sw, sh);
+    // every head they lie on
+    return screen.requestStrut(0, bands);
+}
+
 } // end anonymous namespace
 
 class Ewmh::EwmhAtoms {
@@ -433,6 +521,7 @@ public:
         wm_action_close = XInternAtom(disp, "_NET_WM_ACTION_CLOSE", False);
 
         wm_strut = XInternAtom(disp, "_NET_WM_STRUT", False);
+        wm_strut_partial = XInternAtom(disp, "_NET_WM_STRUT_PARTIAL", False);
         wm_icon_geometry = XInternAtom(disp, "_NET_WM_ICON_GEOMETRY", False);
         wm_icon = XInternAtom(disp, "_NET_WM_ICON", False);
         wm_pid = XInternAtom(disp, "_NET_WM_PID", False);
@@ -514,6 +603,7 @@ public:
          wm_action_close,
 
          wm_strut,
+         wm_strut_partial,
          wm_icon_geometry,
          wm_icon,
          wm_pid,
@@ -637,6 +727,7 @@ void Ewmh::initForScreen(BScreen &screen) {
     Atom atomsupported[] = {
         // window properties
         m_net->wm_strut,
+        m_net->wm_strut_partial,
         m_net->wm_state,
         m_net->wm_name,
         m_net->wm_visible_name,
@@ -1210,17 +1301,25 @@ void Ewmh::updateWorkarea(BScreen &screen) {
      *
      */
 
-    /* !!TODO
-     * Not sure how to handle xinerama stuff here.
-     * So i'm just doing this on the first head.
+    /* The work area of several heads is not their bounding box: icons
+     * placed in a dead area between heads of different sizes would be
+     * lost. Give the largest area that is visible and free everywhere.
      */
+    // heads count from 1; without Xinerama or RandR monitors the root
+    // window is head 1
+    vector<Rect> free_parts;
+    for (int head = 1; head <= screen.numHeads(); ++head) {
+        free_parts.push_back(screen.maxArea(head));
+    }
+    const Rect workarea = screen.heads().workArea(free_parts);
+
     const unsigned int nr_coords = EWMH_NUM_GEOMETRY * screen.numberOfWorkspaces();
     unsigned long *coords = new unsigned long[nr_coords];
     for (unsigned int i = 0; i < nr_coords; i += EWMH_NUM_GEOMETRY) {
-        coords[i + EWMH_X] = screen.maxLeft(0);
-        coords[i + EWMH_Y] = screen.maxTop(0);
-        coords[i + EWMH_WIDTH] = screen.maxRight(0) - screen.maxLeft(0);
-        coords[i + EWMH_HEIGHT] = screen.maxBottom(0) - screen.maxTop(0);
+        coords[i + EWMH_X] = workarea.x;
+        coords[i + EWMH_Y] = workarea.y;
+        coords[i + EWMH_WIDTH] = workarea.width;
+        coords[i + EWMH_HEIGHT] = workarea.height;
     }
     screen.rootWindow().changeProperty(m_net->workarea,
                                        XA_CARDINAL, 32,
@@ -1603,7 +1702,8 @@ bool Ewmh::checkClientMessage(const XClientMessageEvent &ce,
 
 
 bool Ewmh::propertyNotify(WinClient &winclient, Atom the_property) {
-    if (the_property == m_net->wm_strut) {
+    if (the_property == m_net->wm_strut ||
+        the_property == m_net->wm_strut_partial) {
         updateStrut(winclient);
         return true;
     } else if (the_property == m_net->wm_name) {
@@ -1727,15 +1827,43 @@ void Ewmh::updateStrut(WinClient &winclient) {
     int fmt = 0;
     unsigned long nitems = 0, bytes_after = 0;
     long *data = 0;
+
+    // the spec: a client that sets _NET_WM_STRUT_PARTIAL also sets
+    // _NET_WM_STRUT for older WMs, and the partial one takes precedence.
+    // a property of the wrong length or format is invalid input: ignore it.
+    // Only with format 32 the items are longs
+    if (winclient.property(m_net->wm_strut_partial, 0, SP_COUNT, False, XA_CARDINAL,
+                           &ret_type, &fmt, &nitems, &bytes_after,
+                           (unsigned char **) &data) && data) {
+        if (fmt == 32 && nitems == SP_COUNT && bytes_after == 0) {
+            Strut *strut = requestPartialStrut(winclient.screen(), data);
+            XFree(data);
+            if (strut) {
+                winclient.setStrut(strut);
+                winclient.screen().updateAvailableWorkspaceArea();
+            } else {
+                winclient.clearStrut();
+            }
+            return;
+        }
+        XFree(data);
+        data = 0;
+    }
+
     if (winclient.property(m_net->wm_strut, 0, EWMH_NUM_SIDES, False, XA_CARDINAL,
                                  &ret_type, &fmt, &nitems, &bytes_after,
                                  (unsigned char **) &data) && data) {
 
-        int head = winclient.screen().getHead(winclient);
-        winclient.setStrut(winclient.screen().requestStrut(head,
-                           data[EWMH_LEFT], data[EWMH_RIGHT],
-                           data[EWMH_TOP], data[EWMH_BOTTOM]));
-        winclient.screen().updateAvailableWorkspaceArea();
+        if (fmt == 32 && nitems == EWMH_NUM_SIDES && bytes_after == 0) {
+            int head = winclient.screen().getHead(winclient);
+            winclient.setStrut(winclient.screen().requestStrut(head,
+                               data[EWMH_LEFT], data[EWMH_RIGHT],
+                               data[EWMH_TOP], data[EWMH_BOTTOM]));
+            winclient.screen().updateAvailableWorkspaceArea();
+        } else {
+            winclient.clearStrut();
+        }
+        XFree(data);
     } else {
         winclient.clearStrut();
     }

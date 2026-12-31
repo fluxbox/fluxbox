@@ -156,10 +156,9 @@ int anotherWMRunning(Display *display, XErrorEvent *) {
 /// @return true if a head shows at least a part of the area
 bool isOnSomeHead(const BScreen &screen, int x, int y, int width, int height) {
     for (int head = 1; head <= screen.numHeads(); ++head) {
+        const FbTk::Geometry::Rect r = screen.getHeadRect(head);
         if (FbTk::Geometry::overlapRectangles(
-                screen.getHeadX(head), screen.getHeadY(head),
-                screen.getHeadWidth(head), screen.getHeadHeight(head),
-                x, y, width, height)) {
+                r.x, r.y, r.width, r.height, x, y, width, height)) {
             return true;
         }
     }
@@ -601,6 +600,11 @@ const Strut* BScreen::availableWorkspaceArea(int head) const {
     return m_head_areas[head > 0 ? head - 1 : 0]->availableWorkspaceArea();
 }
 
+const std::vector<FbTk::Geometry::Rect> &BScreen::reservedStrips(int head) const {
+    head = validHead(head);
+    return m_head_areas[head > 0 ? head - 1 : 0]->strips();
+}
+
 // we ignore struts if we're doing full maximization
 
 unsigned int BScreen::maxLeft(int head) const {
@@ -621,6 +625,37 @@ unsigned int BScreen::maxTop(int head) const {
 unsigned int BScreen::maxBottom(int head) const {
     return doFullMax() ? getHeadY(head) + getHeadHeight(head) :
         getHeadY(head) + getHeadHeight(head) - availableWorkspaceArea(head)->bottom();
+}
+
+FbTk::Geometry::Rect BScreen::maxRows(int head, int x, int width) const {
+    if (!doFullMax()) {
+        const FbTk::Geometry::Rect rows = FbTk::Geometry::freeRows(
+            getHeadRect(head), x, width, reservedStrips(head));
+        if (FbTk::Geometry::hasArea(rows)) {
+            return rows;
+        }
+    }
+    return maxArea(head);
+}
+
+FbTk::Geometry::Rect BScreen::maxColumns(int head, int y, int height) const {
+    if (!doFullMax()) {
+        const FbTk::Geometry::Rect columns = FbTk::Geometry::freeColumns(
+            getHeadRect(head), y, height, reservedStrips(head));
+        if (FbTk::Geometry::hasArea(columns)) {
+            return columns;
+        }
+    }
+    return maxArea(head);
+}
+
+FbTk::Geometry::Rect BScreen::maxArea(int head) const {
+    const int left = static_cast<int>(maxLeft(head));
+    const int top = static_cast<int>(maxTop(head));
+    return FbTk::Geometry::Rect{
+        left, top,
+        static_cast<int>(maxRight(head)) - left,
+        static_cast<int>(maxBottom(head)) - top };
 }
 
 void BScreen::focusedWinFrameThemeReconfigured() {
@@ -833,8 +868,9 @@ void BScreen::reconfigureStruts() {
         parseStruts(FbTk::Resource<std::string>(resourceManager(), "",
                                             name() + ".struts." + ai,
                                          altName() + ".Struts." + ai), l, r, t, b);
-        if (l+t+r+b)
-            m_head_struts.push_back(requestStrut(i, l, r, t, b));
+        if (Strut *strut = requestStrut(i, l, r, t, b)) {
+            m_head_struts.push_back(strut);
+        }
     }
     updateAvailableWorkspaceArea();
 }
@@ -1302,17 +1338,68 @@ Strut *BScreen::requestStrut(int head, int left, int right, int top, int bottom)
     // no such head: like getHeadX() and friends, use the whole screen
     head = validHead(head);
 
-    int begin = head-1;
-    int end   = head;
+    const int first = head ? head : 1;
+    const int last = head ? head : numHeads();
 
-    if (head == 0) { // all heads
-        begin = 0;
-        end = numHeads();
+    auto clamp = [](int v, int limit) {
+        return std::max(0, std::min(v, limit));
+    };
+
+    Strut *next = 0;
+    for (int i = first; i <= last; i++) {
+        const FbTk::Geometry::Rect h = getHeadRect(i);
+        const int l = clamp(left, h.width), r = clamp(right, h.width);
+        const int t = clamp(top, h.height), b = clamp(bottom, h.height);
+        EdgeStrips strips;
+        strips.left = FbTk::Geometry::Rect{ h.x, h.y, l, h.height };
+        strips.right = FbTk::Geometry::Rect{ h.x + h.width - r, h.y, r, h.height };
+        strips.top = FbTk::Geometry::Rect{ h.x, h.y, h.width, t };
+        strips.bottom = FbTk::Geometry::Rect{ h.x, h.y + h.height - b, h.width, b };
+        next = requestStrut(i, strips, next);
     }
 
-    Strut* next = 0;
-    for (int i = begin; i != end; i++) {
-        next = m_head_areas[i]->requestStrut(i+1, left, right, top, bottom, next);
+    return next;
+}
+
+Strut *BScreen::requestStrut(int head, Heads::Side side,
+                             const FbTk::Geometry::Rect &strip) {
+    EdgeStrips strips = EdgeStrips();
+    switch (side) {
+    case Heads::Side::LEFT:
+        strips.left = strip;
+        break;
+    case Heads::Side::RIGHT:
+        strips.right = strip;
+        break;
+    case Heads::Side::TOP:
+        strips.top = strip;
+        break;
+    case Heads::Side::BOTTOM:
+        strips.bottom = strip;
+        break;
+    }
+    return requestStrut(head, strips);
+}
+
+Strut *BScreen::requestStrut(int head, const EdgeStrips &strips, Strut *next) {
+    head = validHead(head);
+
+    const int first = head ? head : 1;
+    const int last = head ? head : numHeads();
+
+    for (int i = first; i <= last; i++) {
+        const FbTk::Geometry::Rect h = getHeadRect(i);
+        EdgeStrips on_head;
+        on_head.left = FbTk::Geometry::intersection(strips.left, h);
+        on_head.right = FbTk::Geometry::intersection(strips.right, h);
+        on_head.top = FbTk::Geometry::intersection(strips.top, h);
+        on_head.bottom = FbTk::Geometry::intersection(strips.bottom, h);
+        if (FbTk::Geometry::hasArea(on_head.left) ||
+            FbTk::Geometry::hasArea(on_head.right) ||
+            FbTk::Geometry::hasArea(on_head.top) ||
+            FbTk::Geometry::hasArea(on_head.bottom)) {
+            next = m_head_areas[i - 1]->requestStrut(i, on_head, next);
+        }
     }
 
     return next;
@@ -1331,12 +1418,48 @@ void BScreen::clearStrut(Strut *str) {
     // str is invalid now
 }
 
+void BScreen::setStrutProperty(FbTk::FbWindow &win, int head, Heads::Side side,
+                               const FbTk::Geometry::Rect &strip) const {
+    static const Atom strut_partial =
+        XInternAtom(win.display(), "_NET_WM_STRUT_PARTIAL", False);
+
+    const Heads::StrutBand band = m_heads.strutBand(head, side, strip);
+    const FbTk::Geometry::Rect &b = band.rect;
+    if (!FbTk::Geometry::hasArea(b)) {
+        win.deleteProperty(strut_partial);
+        return;
+    }
+
+    // root window coordinates; the sides without a strut get the head's edge
+    const FbTk::Geometry::Rect r = getHeadRect(head);
+    const long x = r.x, y = r.y, w = r.width, h = r.height;
+    long sp[] = {   // _NET_WM_STRUT_PARTIAL, in its order
+        0, 0, 0, 0,     // left, right, top, bottom
+        y, y + h - 1,   // left_start_y, left_end_y
+        y, y + h - 1,   // right_start_y, right_end_y
+        x, x + w - 1,   // top_start_x, top_end_x
+        x, x + w - 1    // bottom_start_x, bottom_end_x
+    };
+
+    typedef Heads::Side Side;
+    // Side counts in the order of the property
+    const int i = static_cast<int>(band.from);
+    const bool upright = band.from == Side::LEFT || band.from == Side::RIGHT;
+    sp[i] = upright ? b.width : b.height;
+    sp[4 + 2*i] = upright ? b.y : b.x;
+    sp[5 + 2*i] = upright ? b.y + b.height - 1 : b.x + b.width - 1;
+
+    win.changeProperty(strut_partial, XA_CARDINAL, 32, PropModeReplace,
+                       reinterpret_cast<unsigned char *>(sp), sizeof(sp) / sizeof(sp[0]));
+}
+
 void BScreen::updateAvailableWorkspaceArea() {
     size_t n = numHeads();
     bool updated = false;
 
     for (size_t i = 0; i < n; i++) {
-        updated = m_head_areas[i]->updateAvailableWorkspaceArea() || updated;
+        updated = m_head_areas[i]->updateAvailableWorkspaceArea(
+                getHeadRect(static_cast<int>(i) + 1)) || updated;
     }
 
     if (updated)

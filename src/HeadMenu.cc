@@ -132,13 +132,8 @@ std::string HeadMenu::missingValue() const {
 }
 
 bool HeadMenu::equalHeadRects(int a, int b) const {
-    const FbTk::Geometry::Rect ra = {
-        m_screen.getHeadX(a), m_screen.getHeadY(a),
-        m_screen.getHeadWidth(a), m_screen.getHeadHeight(a) };
-    const FbTk::Geometry::Rect rb = {
-        m_screen.getHeadX(b), m_screen.getHeadY(b),
-        m_screen.getHeadWidth(b), m_screen.getHeadHeight(b) };
-    return FbTk::Geometry::equalRectangles(ra, rb);
+    return FbTk::Geometry::equalRectangles(m_screen.getHeadRect(a),
+                                           m_screen.getHeadRect(b));
 }
 
 bool HeadMenu::equalsEarlierHead(int head) const {

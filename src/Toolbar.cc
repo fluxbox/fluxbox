@@ -309,39 +309,45 @@ void Toolbar::updateStrut() {
     // we should request space if we're in autohide mode or
     // if the user dont want to request space for toolbar.
     if (doAutoHide() || *m_rc_maximize_over || ! *m_rc_visible) {
+        screen().setStrutProperty(frame.window, getOnHead(), Heads::Side::TOP,
+                                  FbTk::Geometry::Rect{ 0, 0, 0, 0 });
         if (had_strut)
             screen().updateAvailableWorkspaceArea();
         return;
     }
 
-    // request area on screen
-    int w = static_cast<int>(width());
-    int h = static_cast<int>(height());
-    int bw = theme()->border().width();
-    int top = 0, bottom = 0, left = 0, right = 0;
+    // request area on screen: only what the toolbar covers
+    const int bw = theme()->border().width();
+    const FbTk::Geometry::Rect strip = {
+        frame.x, frame.y,
+        static_cast<int>(width()) + 2 * bw,
+        static_cast<int>(height()) + 2 * bw
+    };
+    Heads::Side side = Heads::Side::TOP;
     switch (placement()) {
     case TOPLEFT:
     case TOPCENTER:
     case TOPRIGHT:
-        top = h + 2 * bw;
+        side = Heads::Side::TOP;
         break;
     case BOTTOMLEFT:
     case BOTTOMCENTER:
     case BOTTOMRIGHT:
-        bottom = h + 2 * bw;
+        side = Heads::Side::BOTTOM;
         break;
     case RIGHTTOP:
     case RIGHTCENTER:
     case RIGHTBOTTOM:
-        right = w + 2 * bw;
+        side = Heads::Side::RIGHT;
         break;
     case LEFTTOP:
     case LEFTCENTER:
     case LEFTBOTTOM:
-        left = w + 2 * bw;
+        side = Heads::Side::LEFT;
         break;
     };
-    m_strut = screen().requestStrut(getOnHead(), left, right, top, bottom);
+    m_strut = screen().requestStrut(getOnHead(), side, strip);
+    screen().setStrutProperty(frame.window, getOnHead(), side, strip);
     screen().updateAvailableWorkspaceArea();
 }
 

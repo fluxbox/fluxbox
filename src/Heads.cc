@@ -25,6 +25,8 @@
 #include "FbTk/Geometry.hh"
 #include "FbTk/StringUtil.hh"
 
+#include <algorithm>
+
 using FbTk::Geometry::Point;
 using FbTk::Geometry::Rect;
 using FbTk::Geometry::boundingRectangle;
@@ -32,6 +34,8 @@ using FbTk::Geometry::center;
 using FbTk::Geometry::equalRectangles;
 using FbTk::Geometry::hasArea;
 using FbTk::Geometry::insideRectangle;
+using FbTk::Geometry::intersection;
+using FbTk::Geometry::largestFreeRectangle;
 using FbTk::Geometry::overlapRectangles;
 using FbTk::Geometry::squareDistance;
 
@@ -171,6 +175,136 @@ int Heads::width(int head) const {
 int Heads::height(int head) const {
     head = valid(head);
     return head ? m_heads[head - 1].height() : m_root_height;
+}
+
+FbTk::Geometry::Rect Heads::rect(int head) const {
+    head = valid(head);
+    if (head) {
+        return m_heads[head - 1].rect;
+    }
+    const FbTk::Geometry::Rect root = { 0, 0, m_root_width, m_root_height };
+    return root;
+}
+
+Rect Heads::beyond(int head, Side side) const {
+    const Rect h = rect(head);
+    switch (side) {
+    case Side::LEFT:
+        return Rect{ 0, h.y, h.x, h.height };
+    case Side::RIGHT:
+        return Rect{ h.x + h.width, h.y,
+                     m_root_width - (h.x + h.width), h.height };
+    case Side::TOP:
+        return Rect{ h.x, 0, h.width, h.y };
+    default: // Side::BOTTOM
+        return Rect{ h.x, h.y + h.height,
+                     h.width, m_root_height - (h.y + h.height) };
+    }
+}
+
+Heads::StrutBand Heads::strutBand(int head, Side side, const Rect &strip) const {
+    const Rect own = rect(head);
+    const Rect s = intersection(strip, own);
+    const bool upright = side == Side::LEFT || side == Side::RIGHT;
+
+    StrutBand best = { side, Rect{ 0, 0, 0, 0 } };
+    if (!hasArea(s)) {
+        return best;
+    }
+
+    const int right = s.x + s.width;
+    const int bottom = s.y + s.height;
+    int best_depth = 0;
+
+    // its own side, then its two ends
+    const Side from[] = { side, upright ? Side::TOP : Side::LEFT,
+                          upright ? Side::BOTTOM : Side::RIGHT };
+    for (Side f : from) {
+        // the way from the edge of the screen to the head, along the
+        // strip, and the band from that edge to the end of the strip
+        Rect way = s, band = s;
+        int band_depth = 0;
+        switch (f) {
+        case Side::LEFT:
+            way.x = band.x = 0;
+            way.width = own.x;
+            band_depth = band.width = right;
+            break;
+        case Side::RIGHT:
+            way.x = own.x + own.width;
+            way.width = m_root_width - way.x;
+            band_depth = band.width = m_root_width - s.x;
+            break;
+        case Side::TOP:
+            way.y = band.y = 0;
+            way.height = own.y;
+            band_depth = band.height = bottom;
+            break;
+        case Side::BOTTOM:
+            way.y = own.y + own.height;
+            way.height = m_root_height - way.y;
+            band_depth = band.height = m_root_height - s.y;
+            break;
+        }
+
+        bool blocked = false;
+        for (const Head &h : m_heads) {
+            blocked = blocked || hasArea(intersection(way, h.rect));
+        }
+        if (blocked) {
+            continue;
+        }
+        if (f == side) {
+            return StrutBand{ f, band };
+        }
+        if (best_depth == 0 || band_depth < best_depth) {
+            best = StrutBand{ f, band };
+            best_depth = band_depth;
+        }
+    }
+    return best;
+}
+
+Rect Heads::workArea(const std::vector<Rect> &free_parts) const {
+    const size_t n = std::min(m_heads.size(), free_parts.size());
+
+    // is there free space on a head beyond this side?
+    auto freeBeyond = [&](size_t head, Side side) {
+        const Rect strip = beyond(static_cast<int>(head) + 1, side);
+        for (size_t i = 0; i < n; ++i) {
+            if (hasArea(free_parts[i]) &&
+                hasArea(intersection(strip, m_heads[i].rect))) {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    std::vector<Rect> regions, parts;
+    for (size_t i = 0; i < n; ++i) {
+        const Rect &h = m_heads[i].rect;
+        const Rect &f = free_parts[i];
+        int left = f.x, right = f.x + f.width;
+        int top = f.y, bottom = f.y + f.height;
+        // a head without free space has none to give back
+        if (hasArea(f)) {
+            if (freeBeyond(i, Side::LEFT)) {
+                left = h.x;
+            }
+            if (freeBeyond(i, Side::RIGHT)) {
+                right = h.x + h.width;
+            }
+            if (freeBeyond(i, Side::TOP)) {
+                top = h.y;
+            }
+            if (freeBeyond(i, Side::BOTTOM)) {
+                bottom = h.y + h.height;
+            }
+        }
+        regions.push_back(h);
+        parts.push_back(Rect{ left, top, right - left, bottom - top });
+    }
+    return largestFreeRectangle(regions, parts);
 }
 
 int Heads::at(int px, int py) const {

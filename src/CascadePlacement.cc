@@ -31,15 +31,10 @@ CascadePlacement::Cascade &CascadePlacement::cascadeFor(const BScreen &screen,
         m_cascades.resize(head + 1); // the new ones match no head yet
     }
 
-    const FbTk::Geometry::Rect now = {
-        screen.getHeadX(head), screen.getHeadY(head),
-        screen.getHeadWidth(head), screen.getHeadHeight(head)
-    };
+    const FbTk::Geometry::Rect now = screen.getHeadRect(head);
 
     Cascade &cascade = m_cascades[head];
-    const FbTk::Geometry::Rect &before = cascade.head;
-    if (before.x != now.x || before.y != now.y ||
-        before.width != now.width || before.height != now.height) {
+    if (!FbTk::Geometry::equalRectangles(cascade.head, now)) {
         cascade.head = now;
         cascade.next.x = static_cast<int>(screen.maxLeft(head));
         cascade.next.y = static_cast<int>(screen.maxTop(head));

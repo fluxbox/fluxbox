@@ -929,8 +929,13 @@ Numbering::
     its monitor.
 
 Panels and docks::
-    A panel's struts reserve space on the head they touch, not on the whole
-    screen.
+    Any window that sets _NET_WM_STRUT_PARTIAL counts as a panel here.
+    A panel reserves space only on the heads its struts lie on, not on the
+    whole screen. Maximized windows use the largest rectangle of the head
+    without a panel. Windows maximized in one direction only
+    (*MaximizeVertical*, *MaximizeHorizontal*) avoid just the panels in their
+    way, so beside a short panel they reach the edge. The same goes for the
+    toolbar and the slit.
 
 Fullscreen across heads::
     A window can ask to be fullscreen across several heads

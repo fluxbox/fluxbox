@@ -23,12 +23,26 @@
 #ifndef STRUT_HH
 #define STRUT_HH
 
+#include "FbTk/Geometry.hh"
+
+/// What is reserved along each edge, in root window coordinates. A
+/// rectangle without area reserves nothing.
+struct EdgeStrips {
+    FbTk::Geometry::Rect left, right, top, bottom;
+};
+
 class Strut {
 public:
     Strut(int head, int left, int right,
           int top, int bottom, Strut* next = 0)
         :m_head(head), m_left(left), m_right(right),
-         m_top(top), m_bottom(bottom), m_next(next) { }
+         m_top(top), m_bottom(bottom), m_strips(), m_next(next) { }
+    /// @param strips the parts that lie on 'head'
+    Strut(int head, const EdgeStrips &strips, Strut *next)
+        :m_head(head), m_left(strips.left.width), m_right(strips.right.width),
+         m_top(strips.top.height), m_bottom(strips.bottom.height),
+         m_strips(strips), m_next(next) { }
+    const EdgeStrips &strips() const { return m_strips; }
     int head() const { return m_head; }
     int left() const { return m_left; }
     int right() const { return m_right; }
@@ -43,9 +57,10 @@ public:
                 bottom() == test.bottom());
     }
 private:
-    Strut():m_head(0), m_left(0), m_right(0), m_top(0), m_bottom(0), m_next(0) {}
+    Strut():m_head(0), m_left(0), m_right(0), m_top(0), m_bottom(0), m_strips(), m_next(0) {}
     int m_head;
     int m_left, m_right, m_top, m_bottom;
+    EdgeStrips m_strips;
     Strut *m_next; ///< link to struts on all heads
 };
 

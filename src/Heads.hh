@@ -98,6 +98,9 @@ public:
 
     enum Source { FROM_ROOT, FROM_XINERAMA, FROM_RANDR };
 
+    /// in the order of _NET_WM_STRUT_PARTIAL
+    enum class Side { LEFT, RIGHT, TOP, BOTTOM };
+
     Heads();
 
     /**
@@ -120,12 +123,58 @@ public:
     int y(int head) const;
     int width(int head) const;
     int height(int head) const;
+    /// @return the rectangle of @a head, the whole screen for head 0
+    ///         and for a head that doesn't exist
+    FbTk::Geometry::Rect rect(int head) const;
 
     /// @return the head at a position, 0 if on none
     int at(int px, int py) const;
     /// @return the head holding the center of a rectangle, else the head
     ///         whose center is nearest to it
     int of(const FbTk::Geometry::Rect &r) const;
+
+    /**
+     * The strip between a side of @a head and the same edge of the whole
+     * screen. A strut in root window coordinates has to cross it to get to
+     * that side of the head.
+     * @return the strip, without area if the head is at the screen's edge
+     */
+    FbTk::Geometry::Rect beyond(int head, Side side) const;
+
+    /// a strut as _NET_WM_STRUT_PARTIAL describes it: from one edge of the
+    /// whole screen up to the reserved strip
+    struct StrutBand {
+        Side from;                  ///< the edge of the screen
+        FbTk::Geometry::Rect rect;  ///< in root window coordinates
+    };
+
+    /**
+     * How to describe @a strip, reserved along a side of @a head, without
+     * claiming space of another head.
+     *
+     * Usually the band starts behind that side. If another head is there,
+     * the strip can still be reached from one of its two ends: the
+     * shallower band is taken. A dead area no head shows doesn't matter.
+     * From an end, the band also covers what is free of @a head between
+     * that end and a short strip.
+     * @param strip in root window coordinates
+     * @return the band, without area if there are heads on all three ways
+     */
+    StrutBand strutBand(int head, Side side,
+                        const FbTk::Geometry::Rect &strip) const;
+
+    /**
+     * The largest rectangle that is free and visible: it covers no dead
+     * area between heads of different sizes and nothing reserved.
+     *
+     * Reserved space on an inner side is ignored as long as there is
+     * free space on a head beyond it: a small gap between two heads would
+     * otherwise cost a whole head.
+     * @param free_parts what is left of each head, in the order of list()
+     * @return the rectangle, without area if nothing is free
+     */
+    FbTk::Geometry::Rect workArea(
+        const std::vector<FbTk::Geometry::Rect> &free_parts) const;
 
     /**
      * The area @a edge_heads span, into @a rect. If their edges don't make

@@ -171,6 +171,65 @@ Rect largestFreeRectangle(const std::vector<Rect> &regions,
     return best;
 }
 
+Rect largestFreePart(const Rect &area, const std::vector<Rect> &obstacles) {
+
+    // the area is a region that is free as a whole, an obstacle one that
+    // has no free part
+    std::vector<Rect> regions(1, area), free_parts(1, area);
+    for (const Rect &o : obstacles) {
+        const Rect r = intersection(o, area);
+        if (hasArea(r)) {
+            regions.push_back(r);
+            free_parts.push_back(Rect{ r.x, r.y, 0, 0 });
+        }
+    }
+    return largestFreeRectangle(regions, free_parts);
+}
+
+Rect freeRows(const Rect &area, int x, int width,
+              const std::vector<Rect> &obstacles) {
+
+    const Rect column = intersection(area, Rect{ x, area.y, width, area.height });
+    if (!hasArea(column)) {
+        return column;
+    }
+
+    std::vector<Rect> blocked;
+    for (const Rect &o : obstacles) {
+        const Rect r = intersection(o, column);
+        if (hasArea(r)) {
+            blocked.push_back(r);
+        }
+    }
+    // the end of the area closes the last run
+    blocked.push_back(Rect{ column.x, column.y + column.height, column.width, 0 });
+    std::sort(blocked.begin(), blocked.end(),
+              [](const Rect &a, const Rect &b) { return a.y < b.y; });
+
+    Rect best = { 0, 0, 0, 0 };
+    int top = column.y;     // the first row not known to be blocked
+    for (const Rect &b : blocked) {
+        if (b.y - top > best.height) {
+            best = Rect{ column.x, top, column.width, b.y - top };
+        }
+        top = std::max(top, b.y + b.height);
+    }
+    return best;
+}
+
+Rect freeColumns(const Rect &area, int y, int height,
+                 const std::vector<Rect> &obstacles) {
+
+    auto turned = [](const Rect &r) {
+        return Rect{ r.y, r.x, r.height, r.width };
+    };
+    std::vector<Rect> turned_obstacles;
+    for (const Rect &o : obstacles) {
+        turned_obstacles.push_back(turned(o));
+    }
+    return turned(freeRows(turned(area), y, height, turned_obstacles));
+}
+
 Rect gridCell(const Rect &area, unsigned int rows, unsigned int cols,
               unsigned int row, unsigned int col) {
 
