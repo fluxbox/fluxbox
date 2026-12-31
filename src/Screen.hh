@@ -426,6 +426,7 @@ public:
     int getHeadY(int head) const { return m_heads.y(head); }
     int getHeadWidth(int head) const { return m_heads.width(head); }
     int getHeadHeight(int head) const { return m_heads.height(head); }
+    FbTk::Geometry::Rect getHeadRect(int head) const { return m_heads.rect(head); }
 
     /**
      * The area _NET_WM_FULLSCREEN_MONITORS asks for: @a indices holds its

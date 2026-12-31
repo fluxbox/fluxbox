@@ -173,6 +173,15 @@ int Heads::height(int head) const {
     return head ? m_heads[head - 1].height() : m_root_height;
 }
 
+FbTk::Geometry::Rect Heads::rect(int head) const {
+    head = valid(head);
+    if (head) {
+        return m_heads[head - 1].rect;
+    }
+    const FbTk::Geometry::Rect root = { 0, 0, m_root_width, m_root_height };
+    return root;
+}
+
 int Heads::at(int px, int py) const {
     for (size_t i = 0; i < m_heads.size(); ++i) {
         if (insideRectangle(m_heads[i], px, py)) {

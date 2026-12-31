@@ -156,10 +156,9 @@ int anotherWMRunning(Display *display, XErrorEvent *) {
 /// @return true if a head shows at least a part of the area
 bool isOnSomeHead(const BScreen &screen, int x, int y, int width, int height) {
     for (int head = 1; head <= screen.numHeads(); ++head) {
+        const FbTk::Geometry::Rect r = screen.getHeadRect(head);
         if (FbTk::Geometry::overlapRectangles(
-                screen.getHeadX(head), screen.getHeadY(head),
-                screen.getHeadWidth(head), screen.getHeadHeight(head),
-                x, y, width, height)) {
+                r.x, r.y, r.width, r.height, x, y, width, height)) {
             return true;
         }
     }

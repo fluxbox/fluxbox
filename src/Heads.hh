@@ -120,6 +120,9 @@ public:
     int y(int head) const;
     int width(int head) const;
     int height(int head) const;
+    /// @return the rectangle of @a head, the whole screen for head 0
+    ///         and for a head that doesn't exist
+    FbTk::Geometry::Rect rect(int head) const;
 
     /// @return the head at a position, 0 if on none
     int at(int px, int py) const;

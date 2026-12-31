@@ -1681,10 +1681,10 @@ bool FluxboxWindow::coversHead(int head) const {
         return false;
     }
 
+    const Rect r = screen().getHeadRect(head);
     return FbTk::Geometry::overlapRectangles(
             frame().x(), frame().y(), frame().width(), frame().height(),
-            screen().getHeadX(head), screen().getHeadY(head),
-            screen().getHeadWidth(head), screen().getHeadHeight(head));
+            r.x, r.y, r.width, r.height);
 }
 
 void FluxboxWindow::setFullscreenLayer() {
@@ -3344,20 +3344,14 @@ void FluxboxWindow::doSnapping(int &orig_left, int &orig_top, bool resize) {
                          resize);
     }
     for (int h=starth; h <= screen().numHeads(); h++) {
+        const Rect r = screen().getHeadRect(h);
         snapToWindow(dx, dy, left, right, top, bottom,
-                     screen().getHeadX(h),
-                     screen().getHeadX(h) + screen().getHeadWidth(h),
-                     screen().getHeadY(h),
-                     screen().getHeadY(h) + screen().getHeadHeight(h),
-                     resize);
+                     r.x, r.x + r.width, r.y, r.y + r.height, resize);
 
-        if (i_have_tabs)
+        if (i_have_tabs) {
             snapToWindow(dx, dy, left - xoff, right - xoff + woff, top - yoff, bottom - yoff + hoff,
-                         screen().getHeadX(h),
-                         screen().getHeadX(h) + screen().getHeadWidth(h),
-                         screen().getHeadY(h),
-                         screen().getHeadY(h) + screen().getHeadHeight(h),
-                         resize);
+                         r.x, r.x + r.width, r.y, r.y + r.height, resize);
+        }
     }
 
     /////////////////////////////////////
@@ -4171,25 +4165,27 @@ void FluxboxWindow::setOnHead(int head) {
     if (monitors_cleared && m_state.fullscreen) {
         // the frame spans several heads, a relative move could leave its
         // center on the wrong one: put it on the target head directly
-        frame().moveResize(screen().getHeadX(head), screen().getHeadY(head),
-                           screen().getHeadWidth(head), screen().getHeadHeight(head));
+        const Rect to = screen().getHeadRect(head);
+        frame().moveResize(to.x, to.y, to.width, to.height);
     } else if (head > 0 && head <= screen().numHeads()) {
         int cur = screen().getHead(fbWindow());
         bool placed = m_placed;
         int x = frame().x(), y = frame().y();
         const int w = frame().width(), h = frame().height(), bw = frame().window().borderWidth();
-        const int sx = screen().getHeadX(cur), sw = screen().getHeadWidth(cur),
-                  sy = screen().getHeadY(cur), sh = screen().getHeadHeight(cur);
-        int d = sx + sw - (x + bw + w);
-        if (std::abs(sx - x) > bw && std::abs(d) <= bw) // right aligned
-            x = screen().getHeadX(head) + screen().getHeadWidth(head) - (w + bw + d);
-        else // calc top-left relative position
-            x = screen().getHeadWidth(head) * (x - sx) / sw + screen().getHeadX(head);
-        d = sy + sh - (y + bw + h);
-        if (std::abs(sy - y) > bw && std::abs(d) <= bw) // bottom aligned
-            y = screen().getHeadY(head) + screen().getHeadHeight(head) - (h + bw + d);
-        else // calc top-left relative position
-            y = screen().getHeadHeight(head) * (y - sy) / sh + screen().getHeadY(head);
+        const Rect from = screen().getHeadRect(cur);
+        const Rect to = screen().getHeadRect(head);
+        int d = from.x + from.width - (x + bw + w);
+        if (std::abs(from.x - x) > bw && std::abs(d) <= bw) { // right aligned
+            x = to.x + to.width - (w + bw + d);
+        } else { // calc top-left relative position
+            x = to.width * (x - from.x) / from.width + to.x;
+        }
+        d = from.y + from.height - (y + bw + h);
+        if (std::abs(from.y - y) > bw && std::abs(d) <= bw) { // bottom aligned
+            y = to.y + to.height - (h + bw + d);
+        } else { // calc top-left relative position
+            y = to.height * (y - from.y) / from.height + to.y;
+        }
         move(x, y);
         m_placed = placed;
     }

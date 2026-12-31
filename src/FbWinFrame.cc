@@ -475,47 +475,44 @@ void FbWinFrame::applyState() {
     applyDecorations(false);
 
     const int head = m_screen.getHead(window());
-    int new_x = m_state.x, new_y = m_state.y;
-    unsigned int new_w = m_state.width, new_h = m_state.height;
+    // where the frame goes, without its border
+    FbTk::Geometry::Rect frame = {
+        m_state.x, m_state.y,
+        static_cast<int>(m_state.width), static_cast<int>(m_state.height)
+    };
 
     if (m_state.isMaximizedVert()) {
-        new_y = m_screen.maxTop(head);
-        new_h = m_screen.maxBottom(head) - new_y - 2*window().borderWidth();
+        frame.y = m_screen.maxTop(head);
+        frame.height = m_screen.maxBottom(head) - frame.y - 2*window().borderWidth();
         if (!m_screen.getMaxOverTabs()) {
-            new_y += yOffset();
-            new_h -= heightOffset();
+            frame.y += yOffset();
+            frame.height -= heightOffset();
         }
     }
     if (m_state.isMaximizedHorz()) {
-        new_x = m_screen.maxLeft(head);
-        new_w = m_screen.maxRight(head) - new_x - 2*window().borderWidth();
+        frame.x = m_screen.maxLeft(head);
+        frame.width = m_screen.maxRight(head) - frame.x - 2*window().borderWidth();
         if (!m_screen.getMaxOverTabs()) {
-            new_x += xOffset();
-            new_w -= widthOffset();
+            frame.x += xOffset();
+            frame.width -= widthOffset();
         }
     }
 
     if (m_state.shaded) {
-        new_h = m_titlebar.height();
+        frame.height = m_titlebar.height();
     } else if (m_state.fullscreen) {
-        FbTk::Geometry::Rect area;
-        if (m_state.has_fullscreen_monitors &&
-            m_screen.fullscreenArea(m_state.fullscreen_monitors, area)) {
-            new_x = area.x;
-            new_y = area.y;
-            new_w = area.width;
-            new_h = area.height;
-        } else {
-            new_x = m_screen.getHeadX(head);
-            new_y = m_screen.getHeadY(head);
-            new_w = m_screen.getHeadWidth(head);
-            new_h = m_screen.getHeadHeight(head);
+        if (!m_state.has_fullscreen_monitors ||
+            !m_screen.fullscreenArea(m_state.fullscreen_monitors, frame)) {
+            frame = m_screen.getHeadRect(head);
         }
     } else if (m_state.maximized == WindowState::MAX_NONE || !m_screen.getMaxIgnoreIncrement()) {
-        applySizeHints(new_w, new_h, true);
+        unsigned int w = frame.width, h = frame.height;
+        applySizeHints(w, h, true);
+        frame.width = w;
+        frame.height = h;
     }
 
-    moveResize(new_x, new_y, new_w, new_h, true, true, true);
+    moveResize(frame.x, frame.y, frame.width, frame.height, true, true, true);
     frameExtentSig().emit();
 }
 
