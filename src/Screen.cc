@@ -600,6 +600,11 @@ const Strut* BScreen::availableWorkspaceArea(int head) const {
     return m_head_areas[head > 0 ? head - 1 : 0]->availableWorkspaceArea();
 }
 
+const std::vector<FbTk::Geometry::Rect> &BScreen::reservedStrips(int head) const {
+    head = validHead(head);
+    return m_head_areas[head > 0 ? head - 1 : 0]->strips();
+}
+
 // we ignore struts if we're doing full maximization
 
 unsigned int BScreen::maxLeft(int head) const {
@@ -620,6 +625,28 @@ unsigned int BScreen::maxTop(int head) const {
 unsigned int BScreen::maxBottom(int head) const {
     return doFullMax() ? getHeadY(head) + getHeadHeight(head) :
         getHeadY(head) + getHeadHeight(head) - availableWorkspaceArea(head)->bottom();
+}
+
+FbTk::Geometry::Rect BScreen::maxRows(int head, int x, int width) const {
+    if (!doFullMax()) {
+        const FbTk::Geometry::Rect rows = FbTk::Geometry::freeRows(
+            getHeadRect(head), x, width, reservedStrips(head));
+        if (FbTk::Geometry::hasArea(rows)) {
+            return rows;
+        }
+    }
+    return maxArea(head);
+}
+
+FbTk::Geometry::Rect BScreen::maxColumns(int head, int y, int height) const {
+    if (!doFullMax()) {
+        const FbTk::Geometry::Rect columns = FbTk::Geometry::freeColumns(
+            getHeadRect(head), y, height, reservedStrips(head));
+        if (FbTk::Geometry::hasArea(columns)) {
+            return columns;
+        }
+    }
+    return maxArea(head);
 }
 
 FbTk::Geometry::Rect BScreen::maxArea(int head) const {

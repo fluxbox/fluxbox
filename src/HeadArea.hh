@@ -26,6 +26,7 @@
 #include "FbTk/Geometry.hh"
 #include <memory>
 #include <list>
+#include <vector>
 
 class Strut;
 struct EdgeStrips;
@@ -41,16 +42,19 @@ public:
     /// remove and destroy 'str'; false if this head does not hold it
     bool clearStrut(Strut *str);
     /// @param head the rectangle of this head
-    /// @return true if the free area changed
+    /// @return true if the free area or a strip changed
     bool updateAvailableWorkspaceArea(const FbTk::Geometry::Rect &head);
     /// what is reserved around the largest free rectangle of this head
     const Strut *availableWorkspaceArea() const {
         return m_available_workspace_area.get();
     }
+    /// everything that is reserved on this head, in root window coordinates
+    const std::vector<FbTk::Geometry::Rect> &strips() const { return m_strips; }
 
 private:
     std::unique_ptr<Strut> m_available_workspace_area;
     std::list<Strut*> m_strutlist;
+    std::vector<FbTk::Geometry::Rect> m_strips;
 };
 
 #endif // HEADAREA_HH

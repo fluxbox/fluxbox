@@ -183,6 +183,12 @@ public:
     /// @return maxLeft() etc. as one rectangle; without area, or with a
     ///         negative size, if nothing is free
     FbTk::Geometry::Rect maxArea(int head) const;
+    /// @return the free rows of a head for a window in these columns; only
+    ///         the struts above and below them count. The area of maxLeft()
+    ///         etc. if there are none
+    FbTk::Geometry::Rect maxRows(int head, int x, int width) const;
+    /// @return the free columns of a head for a window in these rows
+    FbTk::Geometry::Rect maxColumns(int head, int y, int height) const;
     /// @return true if window is kde dock app
     bool isKdeDockapp(Window win) const;
     /// @return true if dock app was added, else false
@@ -567,6 +573,8 @@ private:
     float getYGap(int head);
 
     const Strut* availableWorkspaceArea(int head) const;
+    /// what is reserved on a head, in root window coordinates
+    const std::vector<FbTk::Geometry::Rect> &reservedStrips(int head) const;
 
     FbTk::SignalTracker m_tracker;
     ScreenSignal m_reconfigure_sig; ///< reconfigure signal

@@ -344,16 +344,19 @@ int test_largestFreeRectangle() {
 
 int test_freeParts() {
 
-    printf("testing FbTk::Geometry::largestFreePart()\n");
+    printf("testing FbTk::Geometry::largestFreePart(), freeRows(), freeColumns()\n");
 
     using FbTk::Geometry::equalRectangles;
+    using FbTk::Geometry::freeColumns;
+    using FbTk::Geometry::freeRows;
     using FbTk::Geometry::largestFreePart;
     typedef FbTk::Geometry::Rect R;
     typedef std::vector<R> V;
 
     const R head = { 100, 50, 800, 600 };
-    // 40 px from the left, short
+    // 40 px from the left, short; 50 px at the bottom, short
     const R left = { 100, 150, 40, 101 };
+    const R bottom = { 300, 600, 200, 50 };
     // a deep, thin strip across the whole head
     const R thin = { 100, 50, 800, 26 };
 
@@ -376,6 +379,27 @@ int test_freeParts() {
           largestFreePart(head, V{ { 0, 0, 200, 700 } }), { 200, 50, 700, 600 } },
         { "largest: nothing free",
           largestFreePart(head, V{ { 0, 0, 2000, 2000 } }), { 0, 0, 0, 0 } },
+        { "rows: beside the obstacles",
+          freeRows(head, 550, 100, V{ left, bottom }), { 550, 50, 100, 600 } },
+        { "rows: touching an obstacle",
+          freeRows(head, 500, 100, V{ left, bottom }), { 500, 50, 100, 600 } },
+        { "rows: one pixel above an obstacle",
+          freeRows(head, 499, 100, V{ left, bottom }), { 499, 50, 100, 550 } },
+        { "rows: the longer run is below",
+          freeRows(head, 110, 100, V{ left, bottom }), { 110, 251, 100, 399 } },
+        { "rows: partly outside of the area",
+          freeRows(head, 850, 100, V{ bottom }), { 850, 50, 50, 600 } },
+        { "rows: outside of the area",
+          freeRows(head, 1000, 100, V()), { 0, 0, 0, 0 } },
+        { "rows: overlapping obstacles",
+          freeRows(head, 300, 10, V{ { 300, 50, 10, 300 }, { 300, 100, 10, 50 } }),
+          { 300, 350, 10, 300 } },
+        { "rows: nothing free",
+          freeRows(head, 300, 10, V{ head }), { 0, 0, 0, 0 } },
+        { "columns: above the obstacle",
+          freeColumns(head, 60, 50, V{ left }), { 100, 60, 800, 50 } },
+        { "columns: right of the obstacle",
+          freeColumns(head, 160, 50, V{ left }), { 140, 160, 760, 50 } },
     };
 
     int failed = 0;

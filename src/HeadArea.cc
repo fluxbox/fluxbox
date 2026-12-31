@@ -23,9 +23,10 @@
 #include "Strut.hh"
 
 #include <algorithm>
-#include <vector>
+#include <tuple>
 
 using FbTk::Geometry::Rect;
+using FbTk::Geometry::equalRectangles;
 using FbTk::Geometry::hasArea;
 using FbTk::Geometry::intersection;
 using FbTk::Geometry::largestFreePart;
@@ -88,12 +89,25 @@ bool HeadArea::updateAvailableWorkspaceArea(const Rect &head) {
             }
         }
     }
+    // the order of the requests doesn't matter, and equal strips count once
+    std::sort(strips.begin(), strips.end(), [](const Rect &a, const Rect &b) {
+        return std::tie(a.x, a.y, a.width, a.height) <
+               std::tie(b.x, b.y, b.width, b.height);
+    });
+    auto equal = [](const Rect &a, const Rect &b) {
+        return equalRectangles(a, b);
+    };
+    strips.erase(std::unique(strips.begin(), strips.end(), equal), strips.end());
+
+    const bool strips_changed = strips.size() != m_strips.size() ||
+        !std::equal(strips.begin(), strips.end(), m_strips.begin(), equal);
+    m_strips.swap(strips);
 
     // clear old area
     Strut oldarea = *(m_available_workspace_area.get());
     m_available_workspace_area.reset(new Strut(0, 0, 0, 0, 0));
 
-    const Rect area = largestFreePart(head, strips);
+    const Rect area = largestFreePart(head, m_strips);
     if (hasArea(area)) {
         m_available_workspace_area.reset(new Strut(0,
             area.x - head.x,
@@ -107,7 +121,8 @@ bool HeadArea::updateAvailableWorkspaceArea(const Rect &head) {
                  MaxArea(*m_available_workspace_area.get()));
     }
 
-    // only notify if the area changed
-    return !(oldarea == *(m_available_workspace_area.get()));
+    // only notify if something changed. A window maximized in one direction
+    // can depend on a strip that leaves the free area as it is
+    return strips_changed || !(oldarea == *(m_available_workspace_area.get()));
 }
 

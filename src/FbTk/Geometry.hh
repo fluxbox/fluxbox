@@ -187,6 +187,30 @@ Rect largestFreeRectangle(const std::vector<Rect> &regions,
 Rect largestFreePart(const Rect &area, const std::vector<Rect> &obstacles);
 
 /*
+ * The longest run of rows of 'area' that are free in all the columns
+ * [x, x + width). Obstacles beside these columns don't matter.
+ *
+ *   area +-------------+
+ *        |   :rrrr:    |   r = the result, o = obstacles
+ *        |   :rrrr:    |
+ *        |   : oooo    |
+ *        |oo :    :    |
+ *        +-------------+
+ *
+ * @returns the rows in these columns, clipped to 'area', or a rectangle with
+ *          width == height == 0 if no row is free
+ */
+Rect freeRows(const Rect &area, int x, int width,
+              const std::vector<Rect> &obstacles);
+
+/*
+ * freeRows() turned by 90 degrees: the longest run of columns of 'area' that
+ * are free in all the rows [y, y + height).
+ */
+Rect freeColumns(const Rect &area, int y, int height,
+                 const std::vector<Rect> &obstacles);
+
+/*
  * One cell of 'area' split into rows x cols cells of the same size. The
  * division leaves a rest of up to cols - 1 pixels in width and rows - 1
  * in height; the cells of the last column and of the last row get it, so

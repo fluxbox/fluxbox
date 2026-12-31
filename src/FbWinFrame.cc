@@ -486,20 +486,42 @@ void FbWinFrame::applyState() {
     // pixel.
     const int borders = 2 * static_cast<int>(window().borderWidth());
 
-    if (m_state.isMaximizedVert()) {
-        frame.y = m_screen.maxTop(head);
-        frame.height = static_cast<int>(m_screen.maxBottom(head)) - frame.y - borders;
-        if (!m_screen.getMaxOverTabs()) {
+    const bool vert = m_state.isMaximizedVert();
+    const bool horz = m_state.isMaximizedHorz();
+    const bool over_tabs = m_screen.getMaxOverTabs();
+
+    // the free area of the head; in one direction only, just the struts in
+    // the way of the window count
+    FbTk::Geometry::Rect free_area = m_screen.maxArea(head);
+    if (vert != horz) {
+        // with its border, and with the tabs unless they may stick out
+        FbTk::Geometry::Rect outer = {
+            frame.x, frame.y, frame.width + borders, frame.height + borders
+        };
+        if (!over_tabs) {
+            outer.x -= xOffset();
+            outer.y -= yOffset();
+            outer.width += widthOffset();
+            outer.height += heightOffset();
+        }
+        free_area = vert ? m_screen.maxRows(head, outer.x, outer.width) :
+                           m_screen.maxColumns(head, outer.y, outer.height);
+    }
+
+    if (vert) {
+        frame.y = free_area.y;
+        frame.height = free_area.height - borders;
+        if (!over_tabs) {
             frame.y += yOffset();
             frame.height -= heightOffset();
         }
         frame.height = max(frame.height,
                            static_cast<int>(titlebarHeight() + handleHeight()) + 1);
     }
-    if (m_state.isMaximizedHorz()) {
-        frame.x = m_screen.maxLeft(head);
-        frame.width = static_cast<int>(m_screen.maxRight(head)) - frame.x - borders;
-        if (!m_screen.getMaxOverTabs()) {
+    if (horz) {
+        frame.x = free_area.x;
+        frame.width = free_area.width - borders;
+        if (!over_tabs) {
             frame.x += xOffset();
             frame.width -= widthOffset();
         }
